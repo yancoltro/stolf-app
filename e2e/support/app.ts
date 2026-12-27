@@ -68,10 +68,27 @@ declare global {
 }
 RegExp.escape ??= (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+export type Tile = { readonly zoom: number; readonly x: number; readonly y: number };
+
+/** Quadro pedido. A Esri põe a linha antes da coluna; o OpenStreetMap, depois. */
+export const tileOf = (url: string): Tile => {
+  const { hostname, pathname } = new URL(url);
+  const [zoom, second, third] = pathname.match(/\d+/g)!.slice(-3).map(Number) as [number, number, number];
+  return hostname.endsWith('arcgis.com')
+    ? { zoom, x: third, y: second }
+    : { zoom, x: second, y: third };
+};
+
+/** Endereço sem os parâmetros, que podem levar a chave do mapa. */
+const withoutQuery = (url: string): string => url.split('?')[0]!;
+
 type Fixtures = { app: StolfApp; problems: string[]; allowedHosts: RegExp; tiles: string[] };
 
-/** Fornecedores das imagens do mapa. */
-const tileHosts = /^https:\/\/(tile\.openstreetmap\.org|ibasemaps-api\.arcgis\.com)\//;
+/** Para `allowedHosts`, nos testes que abrem o mapa. */
+export const mapHosts = /^(localhost|tile\.openstreetmap\.org|ibasemaps-api\.arcgis\.com)$/;
+
+/** Imagens do mapa. O fornecedor depende de o build ter ou não a chave da Esri. */
+export const tileRequests = /^https:\/\/(tile\.openstreetmap\.org|ibasemaps-api\.arcgis\.com)\//;
 
 const greenPixel = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkaPhfDwAEggJ/ZQ0mWQAAAABJRU5ErkJggg==',
@@ -92,11 +109,11 @@ export const test = base.extend<Fixtures>({
       page.on('request', (request) => {
         const { protocol, hostname } = new URL(request.url());
         if (protocol.startsWith('http') && !allowedHosts.test(hostname)) {
-          problems.push(`pedido externo: ${request.url()}`);
+          problems.push(`pedido externo: ${withoutQuery(request.url())}`);
         }
       });
       page.on('response', (response) => {
-        if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
+        if (response.status() >= 400) problems.push(`${response.status()} ${withoutQuery(response.url())}`);
       });
       await use(problems);
       expect(problems).toEqual([]);
@@ -107,7 +124,7 @@ export const test = base.extend<Fixtures>({
   tiles: [
     async ({ context }, use) => {
       const tiles: string[] = [];
-      await context.route(tileHosts, async (route) => {
+      await context.route(tileRequests, async (route) => {
         tiles.push(route.request().url());
         await route.fulfill({
           contentType: 'image/png',
