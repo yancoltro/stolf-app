@@ -1,6 +1,6 @@
-import { expect, test } from '../support/app.ts';
+import { expect, mapHosts, test } from '../support/app.ts';
 
-test.use({ allowedHosts: /^(localhost|tile\.openstreetmap\.org|ibasemaps-api\.arcgis\.com)$/ });
+test.use({ allowedHosts: mapHosts });
 
 test('mostra o terreno por satélite e troca para ruas', async ({ app, page, tiles }) => {
   await app.open();

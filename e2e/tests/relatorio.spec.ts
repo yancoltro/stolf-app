@@ -1,6 +1,10 @@
-import { expect, test } from '../support/app.ts';
+import type { Route } from 'playwright/test';
 
-test.use({ allowedHosts: /^(localhost|tile\.openstreetmap\.org)$/ });
+import { expect, mapHosts, test, tileOf, tileRequests } from '../support/app.ts';
+
+// O build publicado pode ter ou não a chave do satélite: os testes valem para os
+// dois casos.
+test.use({ allowedHosts: mapHosts });
 
 test('explora os dados de exemplo e depois os remove', async ({ app }) => {
   await app.open();
@@ -47,35 +51,38 @@ test('as preferências do mapa e do gráfico ficam salvas', async ({ app, page }
   await expect(app.radio('4 MPa')).toBeChecked();
 });
 
-test('o mapa mostra as ruas do lugar e só pede imagens quando aberto', async ({ app, tiles }) => {
+test('o mapa mostra o lugar dos pontos e só pede imagens quando aberto', async ({ app, tiles }) => {
   await app.open();
   await app.loadExamples();
   expect(tiles).toEqual([]);
   await app.button(/^Talhão 3/).click();
-  await expect(app.button(/^© colaboradores do OpenStreetMap/)).toBeVisible();
+  await expect(app.button(/^(Powered by Esri|© colaboradores do OpenStreetMap)/)).toBeVisible();
   await expect.poll(() => tiles.length).toBeGreaterThan(0);
-  // Sudoeste de Piracicaba, no nível 16.
-  for (const tile of tiles) {
-    const [zoom, x, y] = new URL(tile).pathname.match(/\d+/g)!.map(Number);
-    const side = 2 ** zoom!;
-    expect((x! / side) * 360 - 180).toBeCloseTo(-47.65, 1);
-    expect(y! / side).toBeCloseTo(0.5649, 2);
+  // Sudoeste de Piracicaba, na projeção de Mercator.
+  for (const { zoom, x, y } of tiles.map(tileOf)) {
+    const side = 2 ** zoom;
+    expect((x / side) * 360 - 180).toBeCloseTo(-47.65, 1);
+    expect(y / side).toBeCloseTo(0.5649, 2);
   }
 });
 
-test('mapa em tela cheia com zoom, escolha e volta', async ({ app, page, tiles }) => {
+test('mapa em tela cheia com zoom, escolha e volta', async ({ app, page }) => {
   await app.open();
   await app.loadExamples();
   await app.button(/^Talhão 3/).click();
   await app.button('Abrir mapa em tela cheia').click();
   await expect(app.button('Fechar mapa')).toBeVisible();
 
-  const closest = (): number =>
-    Math.max(...tiles.map((url) => Number(new URL(url).pathname.split('/')[1])));
+  const distance = async (): Promise<number> => {
+    const mean = (await app.button(/^Média do talhão/).boundingBox())!;
+    const point = (await app.button(/^Ponto P-08/).boundingBox())!;
+    return Math.hypot(point.x - mean.x, point.y - mean.y);
+  };
+  const before = await distance();
   await page.mouse.move(195, 420);
   await expect(async () => {
-    await page.mouse.wheel(0, -300);
-    expect(closest()).toBe(19);
+    await page.mouse.wheel(0, -100);
+    expect(await distance()).toBeGreaterThan(before * 1.3);
   }).toPass();
   await app.button('Ver tudo').click();
 
@@ -89,12 +96,13 @@ test('mapa em tela cheia com zoom, escolha e volta', async ({ app, page, tiles }
 test('sem as imagens, o mapa avisa e os pontos continuam lá', async ({ app, context, page }) => {
   await app.open();
   await app.loadExamples();
-  await context.route(/tile\.openstreetmap\.org/, (route) => route.abort('internetdisconnected'));
+  const offline = (route: Route): Promise<void> => route.abort('internetdisconnected');
+  await context.route(tileRequests, offline);
   await app.button(/^Talhão 3/).click();
   await expect(app.text(/^Não foi possível carregar a imagem/)).toBeVisible();
   await app.button(/^Ponto P-02/).click();
 
-  await context.unroute(/tile\.openstreetmap\.org/);
+  await context.unroute(tileRequests, offline);
   await app.button('Tentar de novo').click();
   await expect(app.text(/^Não foi possível carregar a imagem/)).toBeHidden();
   expect(page.url()).toContain('relatorios');

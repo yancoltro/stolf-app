@@ -1,7 +1,7 @@
-import { expect, sampleDepths, test } from '../support/app.ts';
+import { expect, mapHosts, sampleDepths, test } from '../support/app.ts';
 
 test.describe('até o mapa', () => {
-  test.use({ allowedHosts: /^(localhost|tile\.openstreetmap\.org)$/ });
+  test.use({ allowedHosts: mapHosts });
 
   test('coleta um ponto com GPS, vê o perfil e abre o ponto no mapa', async ({ app, page }) => {
     await app.open();
