@@ -13,6 +13,7 @@ import 'services/drive_service.dart';
 import 'services/file_exporter.dart';
 import 'services/google_token_source.dart';
 import 'services/location_service.dart';
+import 'services/map_tiles.dart';
 import 'services/sound_service.dart';
 import 'state/app_state.dart';
 import 'state/app_store.dart';
@@ -43,6 +44,7 @@ Future<AppServices> _startServices() async {
     location: DeviceLocationService(),
     sound: createSoundService(),
     exporter: createFileExporter(),
+    mapTiles: NetworkMapTiles(arcgisKey: flags.arcgisKey),
     drive: switch (createGoogleTokenSource(flags.googleClientId)) {
       final tokens? => GoogleDriveService(
         client: http.Client(),

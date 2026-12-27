@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stolf_app/domain/map_source.dart';
+import 'package:stolf_app/features/reports/map_pin.dart';
+import 'package:stolf_app/features/reports/terrain_map.dart';
 import 'package:stolf_app/app/app_info.dart';
 import 'package:stolf_app/app/feature_flags.dart';
 import 'package:stolf_app/app/routes.dart';
@@ -70,6 +73,172 @@ void main() {
       await tester.tap(labeled('Limpar comparação'));
       await tester.pumpAndSettle();
       expect(find.text('P-08'), findsOneWidget);
+    });
+
+    testWidgets('mostra a imagem de satélite do lugar dos pontos', (
+      tester,
+    ) async {
+      final app = TestApp(state: withExamples());
+      await app.pump(tester, location: Routes.fieldReport(talhao3.id));
+      expect(app.mapTiles.requested, isNotEmpty);
+      expect(
+        app.mapTiles.requested,
+        everyElement(contains('/World_Imagery/MapServer/tile/')),
+      );
+      await tester.tap(labeled(RegExp('^Powered by Esri')));
+      expect(app.openedLinks, [Uri.parse('https://www.esri.com')]);
+    });
+
+    testWidgets('troca o satélite pelas ruas e guarda a escolha', (
+      tester,
+    ) async {
+      final app = TestApp(state: withExamples());
+      await app.pump(tester, location: Routes.fieldReport(talhao3.id));
+      await tester.tap(labeled('Configurar mapa'));
+      await tester.pumpAndSettle();
+      app.mapTiles.requested.clear();
+      await tester.tap(labeled('Ruas'));
+      await tester.pumpAndSettle();
+      expect(app.state.settings.map.background, MapBackground.streets);
+      expect(
+        app.mapTiles.requested,
+        everyElement(startsWith('https://tile.openstreetmap.org/')),
+      );
+      expect(app.mapTiles.requested, isNotEmpty);
+      expect(labeled(RegExp('OpenStreetMap')), findsOneWidget);
+    });
+
+    testWidgets('sem a chave da Esri, mostra as ruas e não oferece escolha', (
+      tester,
+    ) async {
+      final app = TestApp(
+        state: withExamples(),
+        mapTiles: FakeMapTiles(arcgisKey: ''),
+      );
+      await app.pump(tester, location: Routes.fieldReport(talhao3.id));
+      expect(labeled(RegExp('OpenStreetMap')), findsOneWidget);
+      await tester.tap(labeled('Configurar mapa'));
+      await tester.pumpAndSettle();
+      expect(labeled('Satélite'), findsNothing);
+    });
+
+    testWidgets('todos os pinos aparecem dentro do mapa', (tester) async {
+      for (final size in const [smallPhone, phone, desktop]) {
+        await TestApp(state: withExamples())
+            .pump(tester, size: size, location: Routes.fieldReport(talhao3.id));
+        final map = tester.getRect(find.byType(TerrainMap));
+        final pins = find.byType(MapPin);
+        expect(pins, findsNWidgets(9));
+        for (final pin in pins.evaluate()) {
+          final center = tester.getCenter(find.byWidget(pin.widget));
+          expect(map.deflate(13).contains(center), isTrue, reason: '$size');
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('mapa em tela cheia aproxima, escolhe e devolve a escolha', (
+      tester,
+    ) async {
+      final app = TestApp(state: withExamples());
+      await app.pump(tester, location: Routes.fieldReport(talhao3.id));
+      await tester.tap(labeled('Abrir mapa em tela cheia'));
+      await tester.pumpAndSettle();
+      Offset place(String pin) => tester.getCenter(labeled(RegExp(pin)).last);
+      final before = place('^Ponto P-01') - place('^Ponto P-03');
+      await tester.tap(labeled('Aproximar'));
+      await tester.pumpAndSettle();
+      final after = place('^Ponto P-01') - place('^Ponto P-03');
+      expect(after.distance, closeTo(before.distance * 2, 2));
+      await tester.tap(labeled('Ver tudo'));
+      await tester.pumpAndSettle();
+      await tester.tap(labeled(RegExp('^Ponto P-02')).last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ponto P-02: '), findsOneWidget);
+      await tester.tap(labeled('Fechar mapa'));
+      await tester.pumpAndSettle();
+      expect(find.text('P-02'), findsOneWidget);
+      expect(app.mapTiles.openSessions, 1);
+    });
+
+    testWidgets('no celular, arrastar sobre o mapa rola a página', (
+      tester,
+    ) async {
+      await TestApp(state: withExamples()).pump(
+        tester,
+        size: smallPhone,
+        location: Routes.fieldReport(talhao3.id),
+      );
+      final before = tester.getTopLeft(find.byType(TerrainMap));
+      await tester.dragFrom(
+        tester.getRect(find.byType(TerrainMap)).topLeft + const Offset(40, 90),
+        const Offset(0, -80),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byType(TerrainMap)).dy,
+        lessThan(before.dy),
+      );
+      expect(labeled('Ver tudo'), findsNothing);
+    });
+
+    testWidgets('no computador, arrastar move o mapa e Ver tudo volta', (
+      tester,
+    ) async {
+      await TestApp(
+        state: withExamples(),
+      ).pump(tester, size: desktop, location: Routes.fieldReport(talhao3.id));
+      Offset place() => tester.getCenter(labeled(RegExp('^Ponto P-01')));
+      final before = place();
+      await tester.dragFrom(
+        tester.getRect(find.byType(TerrainMap)).topLeft + const Offset(20, 20),
+        const Offset(90, 60),
+      );
+      await tester.pumpAndSettle();
+      expect((place() - before).distance, greaterThan(50));
+      await tester.tap(labeled('Ver tudo'));
+      await tester.pumpAndSettle();
+      expect((place() - before).distance, lessThan(1));
+    });
+
+    testWidgets('sem internet, avisa e mantém os pinos', (tester) async {
+      final app = TestApp(state: withExamples());
+      await app.pump(tester, location: Routes.fieldReport(talhao3.id));
+      app.mapTiles.failing.value = true;
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Não foi possível carregar'), findsOneWidget);
+      expect(find.byType(MapPin), findsNWidgets(9));
+      app.mapTiles.requested.clear();
+      await tester.tap(labeled('Tentar de novo'));
+      await tester.pumpAndSettle();
+      expect(app.mapTiles.requested, isNotEmpty);
+      app.mapTiles.failing.value = false;
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Não foi possível carregar'), findsNothing);
+    });
+
+    testWidgets('um só ponto aparece no centro do mapa', (tester) async {
+      final app = TestApp(state: initialState().copyWith(points: [point()]));
+      await app.pump(tester, location: Routes.fieldReport('talhao-1'));
+      final map = tester.getRect(find.byType(TerrainMap));
+      final pin = tester.getCenter(find.byType(MapPin));
+      expect((pin - map.center).distance, lessThan(20));
+      expect(app.mapTiles.requested, everyElement(contains('/tile/18/')));
+    });
+
+    testWidgets('sem nenhum GPS, não abre mapa nem pede imagens', (
+      tester,
+    ) async {
+      final app = TestApp(
+        state: initialState().copyWith(
+          points: [point(location: null), point(number: 2, location: null)],
+        ),
+      );
+      await app.pump(tester, location: Routes.fieldReport('talhao-1'));
+      expect(find.text('Nenhum ponto com GPS nesta coleta'), findsOneWidget);
+      expect(find.byType(MapPin), findsNWidgets(3));
+      expect(labeled('Abrir mapa em tela cheia'), findsNothing);
+      expect(app.mapTiles.requested, isEmpty);
     });
 
     testWidgets('troca a data da coleta', (tester) async {

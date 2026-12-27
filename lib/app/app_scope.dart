@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/drive_service.dart';
 import '../services/file_exporter.dart';
 import '../services/location_service.dart';
+import '../services/map_tiles.dart';
 import '../services/sound_service.dart';
 import '../state/app_event.dart';
 import '../state/app_state.dart';
@@ -30,6 +32,8 @@ final class AppServices {
     required this.location,
     required this.sound,
     required this.exporter,
+    required this.mapTiles,
+    this.openLink = launchUrl,
     this.drive,
     this.flags = const FeatureFlags(),
     this.storage = StorageHealth.ready,
@@ -41,6 +45,10 @@ final class AppServices {
   final LocationService location;
   final SoundService sound;
   final FileExporter exporter;
+  final MapTileService mapTiles;
+
+  /// Abre um endereço fora do app.
+  final Future<void> Function(Uri address) openLink;
 
   /// `null` quando o envio ao Google Drive não está configurado.
   final DriveService? drive;

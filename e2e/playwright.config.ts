@@ -4,11 +4,11 @@ import { basePathOf, buildFolder } from './support/server.ts';
 
 /**
  * `web` é o build publicado. `web-preview` é o mesmo app com o cadastro de
- * equipamento e o Google Drive liberados.
+ * equipamento, o Google Drive e as imagens de satélite liberados.
  */
 const builds = [
-  { name: 'publicado', folder: 'web', port: 8201, testIgnore: /novo-equipamento|drive/ },
-  { name: 'previa', folder: 'web-preview', port: 8202, testMatch: /novo-equipamento|drive/ },
+  { name: 'publicado', folder: 'web', port: 8201, testIgnore: /novo-equipamento|drive|satelite/ },
+  { name: 'previa', folder: 'web-preview', port: 8202, testMatch: /novo-equipamento|drive|satelite/ },
 ] as const;
 
 const urlOf = ({ folder, port }: (typeof builds)[number]): string =>

@@ -8,6 +8,7 @@ import 'package:stolf_app/data/codecs.dart';
 import 'package:stolf_app/data/state_diff.dart';
 import 'package:stolf_app/domain/examples.dart';
 import 'package:stolf_app/domain/map_metric.dart';
+import 'package:stolf_app/domain/map_source.dart';
 import 'package:stolf_app/state/app_event.dart';
 import 'package:stolf_app/state/app_state.dart';
 import 'package:stolf_app/state/app_store.dart';
@@ -42,7 +43,10 @@ AppState populated() {
     SettingsChanged(
       (_) => const AppSettings(
         driveFolder: 'Solo',
-        map: MapSettings(metric: CustomRangePeak(fromCm: 5, toCm: 30)),
+        map: MapSettings(
+          background: MapBackground.streets,
+          metric: CustomRangePeak(fromCm: 5, toCm: 30),
+        ),
         reportChart: ReportChartSettings(
           type: ChartType.bars,
           layerCm: 7,

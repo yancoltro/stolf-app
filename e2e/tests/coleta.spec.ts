@@ -1,17 +1,21 @@
 import { expect, sampleDepths, test } from '../support/app.ts';
 
-test('coleta um ponto com GPS, vê o perfil e abre o ponto no mapa', async ({ app, page }) => {
-  await app.open();
-  await expect(app.button(/^GPS ±3 m/)).toBeVisible();
+test.describe('até o mapa', () => {
+  test.use({ allowedHosts: /^(localhost|tile\.openstreetmap\.org)$/ });
 
-  await app.register(sampleDepths);
-  await expect(app.button(/15–20 cm, 5,5 MPa/)).toBeVisible();
-  await app.button('Concluir ponto').click();
-  await expect(app.text('P-01 salvo')).toBeVisible();
+  test('coleta um ponto com GPS, vê o perfil e abre o ponto no mapa', async ({ app, page }) => {
+    await app.open();
+    await expect(app.button(/^GPS ±3 m/)).toBeVisible();
 
-  await app.button('Ver no mapa').click();
-  await expect(page).toHaveURL(/#\/relatorios\/.+\?ponto=/);
-  await expect(app.button(/^Ponto P-01/)).toBeVisible();
+    await app.register(sampleDepths);
+    await expect(app.button(/15–20 cm, 5,5 MPa/)).toBeVisible();
+    await app.button('Concluir ponto').click();
+    await expect(app.text('P-01 salvo')).toBeVisible();
+
+    await app.button('Ver no mapa').click();
+    await expect(page).toHaveURL(/#\/relatorios\/.+\?ponto=/);
+    await expect(app.button(/^Ponto P-01/)).toBeVisible();
+  });
 });
 
 test('o ponto em andamento e os salvos sobrevivem a recarregar a página', async ({ app, page }) => {

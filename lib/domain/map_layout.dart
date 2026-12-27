@@ -2,100 +2,41 @@ import 'dart:math' as math;
 
 import 'survey.dart';
 
-/// Posição no desenho do mapa, em pixels lógicos.
+/// Posição na tela, em pixels lógicos.
 typedef MapPosition = ({double x, double y});
 
-/// Resultado da projeção das coordenadas no desenho.
-final class MapLayout {
-  const MapLayout({
-    required this.positions,
-    required this.centroid,
-    required this.metersPerPixel,
-  });
+/// Metros por pixel no equador com o mundo inteiro em um quadro de 256 px.
+const _equatorMetersPerPixel = 156543.03392804097;
 
-  /// Uma posição por coordenada recebida, na mesma ordem.
-  final List<MapPosition> positions;
+/// Centro das coordenadas: onde fica o ponto médio (M).
+GeoPoint? centroidOf(List<GeoPoint> locations) => locations.isEmpty
+    ? null
+    : GeoPoint(
+        latitude: _mean(locations.map((location) => location.latitude)),
+        longitude: _mean(locations.map((location) => location.longitude)),
+        accuracyM: locations
+            .map((location) => location.accuracyM)
+            .reduce(math.max),
+      );
 
-  /// Centro dos pontos: onde fica o ponto médio (M).
-  final MapPosition? centroid;
-  final double metersPerPixel;
-}
+/// Escala do mapa (projeção de Mercator) em uma latitude e aproximação.
+double metersPerPixelAt({required double latitude, required double zoom}) =>
+    _equatorMetersPerPixel *
+    math.cos(latitude * math.pi / 180) /
+    math.pow(2, zoom);
 
-const _metersPerDegree = 111320.0;
-
-/// Menor trecho representado. Sem isso, a imprecisão do GPS entre dois pontos
-/// vizinhos ocuparia o mapa inteiro.
-const _minimumSpanM = 30.0;
-
-/// Projeta as coordenadas no retângulo, com o norte para cima e a mesma escala
-/// nos dois eixos. [minimumGap] evita que pinos vizinhos fiquem sobrepostos.
-MapLayout layoutMap(
-  List<GeoPoint> locations, {
-  required double width,
-  required double height,
-  double padding = 36,
-  double minimumGap = 27,
-}) {
-  if (locations.isEmpty) {
-    return const MapLayout(positions: [], centroid: null, metersPerPixel: 1);
-  }
-  final lat0 = _mean(locations.map((l) => l.latitude));
-  final lon0 = _mean(locations.map((l) => l.longitude));
-  final eastScale = _metersPerDegree * math.cos(lat0 * math.pi / 180);
-  final meters = [
-    for (final l in locations)
-      (
-        x: (l.longitude - lon0) * eastScale,
-        y: (lat0 - l.latitude) * _metersPerDegree,
-      ),
-  ];
-  final minX = meters.map((m) => m.x).reduce(math.min);
-  final maxX = meters.map((m) => m.x).reduce(math.max);
-  final minY = meters.map((m) => m.y).reduce(math.min);
-  final maxY = meters.map((m) => m.y).reduce(math.max);
-  final metersPerPixel = math.max(
-    math.max(maxX - minX, _minimumSpanM) / (width - 2 * padding),
-    math.max(maxY - minY, _minimumSpanM) / (height - 2 * padding),
-  );
-  final placed = [
-    for (final m in meters)
-      (
-        x: width / 2 + (m.x - (minX + maxX) / 2) / metersPerPixel,
-        y: height / 2 + (m.y - (minY + maxY) / 2) / metersPerPixel,
-      ),
-  ];
-  final centroid = (
-    x: _mean(placed.map((p) => p.x)),
-    y: _mean(placed.map((p) => p.y)),
-  );
-  // O ponto médio entra no espalhamento para não cobrir um ponto coletado.
-  final spread = spreadApart(
-    [...placed, centroid],
-    minimumGap: minimumGap,
-    width: width,
-    height: height,
-  );
-  return MapLayout(
-    positions: spread.sublist(0, placed.length),
-    centroid: spread.last,
-    metersPerPixel: metersPerPixel,
-  );
-}
-
-/// Afasta posições próximas demais, aos poucos, sem sair do retângulo.
+/// Afasta, aos poucos, os pinos próximos demais, para que todos possam ser
+/// tocados. O resultado não depende de onde o mapa está: arrastar não muda a
+/// distância entre os pinos. Ao aproximar o mapa, cada um volta ao seu lugar.
 List<MapPosition> spreadApart(
   List<MapPosition> positions, {
-  required double minimumGap,
-  required double width,
-  required double height,
-  double edge = 16,
+  double minimumGap = 27,
   int rounds = 60,
 }) {
   var current = positions;
   for (var round = 0; round < rounds; round++) {
     final next = [
-      for (var i = 0; i < current.length; i++)
-        _pushed(i, current, minimumGap, width, height, edge),
+      for (var i = 0; i < current.length; i++) _pushed(i, current, minimumGap),
     ];
     final moved = Iterable<int>.generate(next.length).any(
       (i) =>
@@ -108,14 +49,7 @@ List<MapPosition> spreadApart(
   return current;
 }
 
-MapPosition _pushed(
-  int index,
-  List<MapPosition> all,
-  double gap,
-  double width,
-  double height,
-  double edge,
-) {
+MapPosition _pushed(int index, List<MapPosition> all, double gap) {
   final self = all[index];
   var dx = 0.0;
   var dy = 0.0;
@@ -139,10 +73,7 @@ MapPosition _pushed(
     dx += ox * push;
     dy += oy * push;
   }
-  return (
-    x: (self.x + dx).clamp(edge, math.max(edge, width - edge)),
-    y: (self.y + dy).clamp(edge, math.max(edge, height - edge)),
-  );
+  return (x: self.x + dx, y: self.y + dy);
 }
 
 /// Barra de escala: a maior medida "redonda" que cabe em [maxPixels].

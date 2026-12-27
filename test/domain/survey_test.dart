@@ -110,44 +110,50 @@ void main() {
       accuracyM: 3,
     );
 
-    test('mantém o norte para cima e a escala igual nos eixos', () {
-      final layout = layoutMap(
-        [at(0, 0), at(100, 0), at(0, 100)],
-        width: 400,
-        height: 400,
-      );
-      final [origin, east, north] = layout.positions;
-      expect(east.x, greaterThan(origin.x));
-      expect(north.y, lessThan(origin.y));
-      expect(east.x - origin.x, closeTo(origin.y - north.y, 0.5));
-      expect(100 / layout.metersPerPixel, closeTo(east.x - origin.x, 0.5));
+    test('o ponto médio fica no centro das coordenadas', () {
+      final center = centroidOf([at(0, 0), at(100, 0), at(50, 90)])!;
+      expect(center.longitude * 111320, closeTo(50, 1e-6));
+      expect(center.latitude * 111320, closeTo(30, 1e-6));
+      expect(centroidOf(const []), isNull);
     });
 
-    test('um ponto sozinho fica no centro', () {
-      final layout = layoutMap([at(5, 5)], width: 300, height: 200);
-      expect(layout.positions.single.x, closeTo(150, 30));
-      expect(layout.positions.single.y, closeTo(100, 30));
+    test('a escala cai pela metade a cada nível e longe do equador', () {
+      final far = metersPerPixelAt(latitude: 0, zoom: 16);
+      expect(metersPerPixelAt(latitude: 0, zoom: 17), closeTo(far / 2, 1e-9));
+      expect(metersPerPixelAt(latitude: 60, zoom: 16), closeTo(far / 2, 1e-9));
+      expect(metersPerPixelAt(latitude: 0, zoom: 17), closeTo(1.194, 0.001));
     });
 
-    test('pontos no mesmo lugar não se sobrepõem nem saem do mapa', () {
-      final layout = layoutMap(
-        [for (var i = 0; i < 6; i++) at(0, 0)],
-        width: 300,
-        height: 190,
-      );
-      for (final (i, a) in layout.positions.indexed) {
-        expect(a.x, inInclusiveRange(16, 284));
-        expect(a.y, inInclusiveRange(16, 174));
-        for (final b in layout.positions.skip(i + 1)) {
+    test('pinos no mesmo lugar se afastam o bastante para o toque', () {
+      final spread = spreadApart([
+        for (var i = 0; i < 6; i++) (x: 100, y: 100),
+      ]);
+      for (final (i, a) in spread.indexed) {
+        for (final b in spread.skip(i + 1)) {
           expect((a.x - b.x).abs() + (a.y - b.y).abs(), greaterThan(18));
         }
       }
     });
 
-    test('sem coordenadas não há mapa', () {
-      final layout = layoutMap(const [], width: 300, height: 190);
-      expect(layout.positions, isEmpty);
-      expect(layout.centroid, isNull);
+    test('pinos distantes não saem do lugar', () {
+      const positions = [(x: 0.0, y: 0.0), (x: 40.0, y: 0.0)];
+      expect(spreadApart(positions), positions);
+    });
+
+    test('arrastar o mapa não muda a distância entre os pinos', () {
+      const positions = [
+        (x: 5.0, y: 5.0),
+        (x: 12.0, y: 9.0),
+        (x: 20.0, y: 3.0),
+      ];
+      final still = spreadApart(positions);
+      final dragged = spreadApart([
+        for (final p in positions) (x: p.x - 400, y: p.y + 250),
+      ]);
+      for (final (index, p) in still.indexed) {
+        expect(dragged[index].x, closeTo(p.x - 400, 1e-6));
+        expect(dragged[index].y, closeTo(p.y + 250, 1e-6));
+      }
     });
 
     test('barra de escala usa medidas redondas', () {
