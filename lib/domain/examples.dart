@@ -36,12 +36,13 @@ typedef _Example = ({
   List<_Point> points,
 });
 
+// As coordenadas caem em lavouras de verdade, para o mapa mostrar terreno.
 const _examples = <_Example>[
   (
     slug: 'talhao3',
     name: 'Talhão 3',
-    latitude: -22.7251,
-    longitude: -47.6493,
+    latitude: -22.8032,
+    longitude: -47.6552,
     surveys: [
       (date: LocalDate(2026, 12, 14), factor: 1),
       (date: LocalDate(2026, 6, 2), factor: 0.78),
@@ -60,8 +61,8 @@ const _examples = <_Example>[
   (
     slug: 'varzea-norte',
     name: 'Várzea norte',
-    latitude: -22.7198,
-    longitude: -47.6441,
+    latitude: -22.7935,
+    longitude: -47.6398,
     surveys: [(date: LocalDate(2026, 12, 10), factor: 1)],
     points: [
       (east: 40, south: 40, mpa: [0.6, 0.7, 0.9, 0.9, 0.8, 0.8, 0.8, 0.8]),

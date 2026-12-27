@@ -19,6 +19,7 @@ enum AppIcon {
   undo('M9 14L4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11'),
   check('M5 12.5l4.5 4.5L19 7.5'),
   close('M6 6l12 12M18 6L6 18'),
+  expand('M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'),
   plus('M12 5v14M5 12h14'),
   minus('M5 12h14'),
   drive('M8 3h8l6 10-4 7H6l-4-7z M8 3l6 10H2M16 3l-6 10 4 7'),

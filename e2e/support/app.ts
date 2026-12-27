@@ -68,11 +68,20 @@ declare global {
 }
 RegExp.escape ??= (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-type Fixtures = { app: StolfApp; problems: string[]; allowedHosts: RegExp };
+type Fixtures = { app: StolfApp; problems: string[]; allowedHosts: RegExp; tiles: string[] };
+
+/** Fornecedores das imagens do mapa. */
+const tileHosts = /^https:\/\/(tile\.openstreetmap\.org|ibasemaps-api\.arcgis\.com)\//;
+
+const greenPixel = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkaPhfDwAEggJ/ZQ0mWQAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 /**
  * Todo teste falha se a página tiver erro de script, arquivo faltando ou
- * pedido a outro site: os dados do usuário não saem do aparelho.
+ * pedido a outro site: os dados do usuário não saem do aparelho. Os testes que
+ * abrem o mapa liberam o fornecedor das imagens em `allowedHosts`.
  */
 export const test = base.extend<Fixtures>({
   allowedHosts: [/^localhost$/, { option: true }],
@@ -91,6 +100,22 @@ export const test = base.extend<Fixtures>({
       });
       await use(problems);
       expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+  /** Endereço de cada imagem pedida pelo mapa. A resposta é sempre um quadro liso. */
+  tiles: [
+    async ({ context }, use) => {
+      const tiles: string[] = [];
+      await context.route(tileHosts, async (route) => {
+        tiles.push(route.request().url());
+        await route.fulfill({
+          contentType: 'image/png',
+          body: greenPixel,
+          headers: { 'access-control-allow-origin': '*' },
+        });
+      });
+      await use(tiles);
     },
     { auto: true },
   ],

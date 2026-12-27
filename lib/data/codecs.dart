@@ -7,6 +7,7 @@ library;
 import '../core/local_date.dart';
 import '../domain/equipment.dart';
 import '../domain/map_metric.dart';
+import '../domain/map_source.dart';
 import '../domain/profile.dart';
 import '../domain/survey.dart';
 import '../state/app_state.dart';
@@ -170,6 +171,7 @@ Json encodeSettings(AppSettings settings) => {
     'soilTexture': settings.reportChart.soilTexture,
   },
   'map': {
+    'background': settings.map.background.name,
     'metric': _encodeMetric(settings.map.metric),
     'showLegend': settings.map.showLegend,
     'showMean': settings.map.showMean,
@@ -238,6 +240,11 @@ AppSettings decodeSettings(Json json) {
       soilTexture: _flag(report['soilTexture'], base.reportChart.soilTexture),
     ),
     map: MapSettings(
+      background: _choice(
+        MapBackground.values,
+        map['background'],
+        base.map.background,
+      ),
       metric: _decodeMetric(_objectOrEmpty(map['metric'])),
       showLegend: _flag(map['showLegend'], base.map.showLegend),
       showMean: _flag(map['showMean'], base.map.showMean),

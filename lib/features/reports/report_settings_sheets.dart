@@ -10,6 +10,7 @@ import '../../design_system/selection.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
 import '../../domain/map_metric.dart';
+import '../../domain/map_source.dart';
 import '../../state/app_event.dart';
 import '../../state/reducer.dart';
 import '../../state/settings.dart';
@@ -36,6 +37,11 @@ String metricLabel(MapMetric metric) => switch (metric) {
   ProfileMean() => 'Média do perfil',
 };
 
+String backgroundLabel(MapBackground background) => switch (background) {
+  MapBackground.satellite => 'Satélite',
+  MapBackground.streets => 'Ruas',
+};
+
 final class _MapSettingsSheet extends StatelessWidget {
   const _MapSettingsSheet();
 
@@ -44,6 +50,7 @@ final class _MapSettingsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.appState.settings.map;
+    final tiles = context.services.mapTiles;
     void update(MapSettings Function(MapSettings current) change) => context
         .dispatch(SettingsChanged((all) => all.copyWith(map: change(all.map))));
     void pick(MapMetric metric) =>
@@ -54,6 +61,22 @@ final class _MapSettingsSheet extends StatelessWidget {
       spacing: 12,
       children: [
         const SheetHeader(title: 'Exibição do mapa'),
+        if (tiles.backgrounds.length > 1)
+          SettingSection(
+            title: 'Fundo do mapa',
+            note:
+                'As imagens vêm da internet. O fornecedor recebe a região que '
+                'está na tela, nunca as suas leituras.',
+            child: Segmented(
+              choices: [
+                for (final background in tiles.backgrounds)
+                  (value: background, label: backgroundLabel(background)),
+              ],
+              selected: tiles.sourceFor(settings.background).background,
+              onChanged: (background) =>
+                  update((current) => current.copyWith(background: background)),
+            ),
+          ),
         SettingSection(
           title: 'Cor dos pontos',
           child: RowGroup(

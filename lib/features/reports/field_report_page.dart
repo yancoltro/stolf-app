@@ -12,7 +12,6 @@ import '../../core/format.dart';
 import '../../core/local_date.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
-import '../../design_system/overlays.dart';
 import '../../design_system/selection.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
@@ -22,7 +21,10 @@ import '../../domain/survey.dart';
 import '../../state/settings.dart';
 import '../collect/live_profile_card.dart' show describeLayers;
 import 'field_map.dart';
+import 'map_fullscreen.dart';
 import 'map_selection.dart';
+import 'soil_legend.dart';
+import 'terrain_map.dart';
 import 'report_settings_sheets.dart';
 
 /// Relatório de um talhão: mapa e gráfico de uma coleta.
@@ -48,21 +50,6 @@ final class _FieldReportPageState extends State<FieldReportPage> {
     null => null,
     final id => SingleSelection(PointTarget(id)),
   };
-
-  void _toggleCompared(MapSelection current, MapTarget target) {
-    final next = toggleCompared(current, target);
-    if (identical(next, current) &&
-        targetsOf(current).length == maximumCompared) {
-      showToast(
-        context,
-        title: 'Compare até $maximumCompared perfis por vez',
-        message: 'Tire um ponto com um toque longo para incluir outro.',
-        success: false,
-      );
-      return;
-    }
-    setState(() => _selection = next);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,14 +88,14 @@ final class _FieldReportPageState extends State<FieldReportPage> {
       selected: survey.date,
       onSelected: (date) => setState(() => _date = date),
     );
-    Widget mapSection(double height) => _MapSection(
+    Widget mapSection(double height, MapGestures gestures) => _MapSection(
+      title: field.name,
       survey: survey,
       settings: map,
       selection: selection,
       height: height,
-      onSelect: (target) =>
-          setState(() => _selection = SingleSelection(target)),
-      onToggleCompared: (target) => _toggleCompared(selection, target),
+      gestures: gestures,
+      onChanged: (selection) => setState(() => _selection = selection),
     );
     Widget chart(double height) => _ReportChartCard(
       survey: survey,
@@ -141,7 +128,10 @@ final class _FieldReportPageState extends State<FieldReportPage> {
                       spacing: 24,
                       children: [
                         Expanded(
-                          child: mapSection((available - 260).clamp(260, 520)),
+                          child: mapSection(
+                            (available - 260).clamp(260, 520),
+                            MapGestures.draggable,
+                          ),
                         ),
                         Expanded(
                           child: chart(
@@ -151,7 +141,7 @@ final class _FieldReportPageState extends State<FieldReportPage> {
                       ],
                     )
                   else ...[
-                    mapSection(190),
+                    mapSection(230, MapGestures.insidePage),
                     chart(276),
                   ],
                 ],
@@ -243,20 +233,22 @@ final class _DateChips extends StatelessWidget {
 
 final class _MapSection extends StatelessWidget {
   const _MapSection({
+    required this.title,
     required this.survey,
     required this.settings,
     required this.selection,
     required this.height,
-    required this.onSelect,
-    required this.onToggleCompared,
+    required this.gestures,
+    required this.onChanged,
   });
 
+  final String title;
   final Survey survey;
   final MapSettings settings;
   final MapSelection selection;
   final double height;
-  final ValueChanged<MapTarget> onSelect;
-  final ValueChanged<MapTarget> onToggleCompared;
+  final MapGestures gestures;
+  final ValueChanged<MapSelection> onChanged;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -278,6 +270,18 @@ final class _MapSection extends StatelessWidget {
               ),
             ),
           ),
+          if (survey.points.any((point) => point.location != null))
+            AppIconButton(
+              icon: AppIcon.expand,
+              label: 'Abrir mapa em tela cheia',
+              onPressed: () => showMapFullscreen(
+                context,
+                title: title,
+                survey: survey,
+                selection: selection,
+                onChanged: onChanged,
+              ),
+            ),
           AppIconButton(
             icon: AppIcon.settings,
             label: 'Configurar mapa',
@@ -287,34 +291,14 @@ final class _MapSection extends StatelessWidget {
       ),
       FieldMap(
         survey: survey,
-        metric: settings.metric,
-        showMean: settings.showMean,
+        settings: settings,
         selection: selection,
-        height: height,
-        onSelect: onSelect,
-        onToggleCompared: onToggleCompared,
+        mapHeight: height,
+        gestures: gestures,
+        onChanged: onChanged,
       ),
       if (settings.showLegend)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 12,
-            children: [
-              for (final soilClass in SoilClass.values)
-                ColorKey(
-                  color: soilClass.color,
-                  round: true,
-                  label: switch (soilClass) {
-                    SoilClass.veryHigh => '${soilClass.shortRange} MPa',
-                    SoilClass.low ||
-                    SoilClass.moderate ||
-                    SoilClass.high => soilClass.shortRange,
-                  },
-                ),
-            ],
-          ),
-        ),
+        const Padding(padding: EdgeInsets.only(top: 8), child: SoilLegend()),
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text(

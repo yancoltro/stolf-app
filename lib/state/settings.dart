@@ -1,4 +1,5 @@
 import '../domain/map_metric.dart';
+import '../domain/map_source.dart';
 
 enum LegendPosition { none, top, bottom, right }
 
@@ -126,23 +127,31 @@ final class ReportChartSettings {
 
 final class MapSettings {
   const MapSettings({
+    this.background = MapBackground.satellite,
     this.metric = const ProfilePeak(),
     this.showLegend = true,
     this.showMean = true,
   });
 
+  /// Fundo preferido. Vale quando ele está disponível.
+  final MapBackground background;
   final MapMetric metric;
   final bool showLegend;
 
   /// Mostra o ponto médio do talhão (M).
   final bool showMean;
 
-  MapSettings copyWith({MapMetric? metric, bool? showLegend, bool? showMean}) =>
-      MapSettings(
-        metric: metric ?? this.metric,
-        showLegend: showLegend ?? this.showLegend,
-        showMean: showMean ?? this.showMean,
-      );
+  MapSettings copyWith({
+    MapBackground? background,
+    MapMetric? metric,
+    bool? showLegend,
+    bool? showMean,
+  }) => MapSettings(
+    background: background ?? this.background,
+    metric: metric ?? this.metric,
+    showLegend: showLegend ?? this.showLegend,
+    showMean: showMean ?? this.showMean,
+  );
 }
 
 /// Pasta padrão das planilhas no Google Drive.

@@ -36,10 +36,11 @@ jobs:
       matrix:
         include:
           - output: web
-            options: --dart-define=GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
-          # Só para os testes: o cadastro de equipamento e o Drive liberados.
+            options: --dart-define=GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }} --dart-define=ARCGIS_API_KEY=${{ vars.ARCGIS_API_KEY }}
+          # Só para os testes: o cadastro de equipamento, o Drive e o satélite
+          # liberados.
           - output: web-preview
-            options: --dart-define=FEATURE_NOVO_EQUIPAMENTO=true --dart-define=GOOGLE_CLIENT_ID=teste
+            options: --dart-define=FEATURE_NOVO_EQUIPAMENTO=true --dart-define=GOOGLE_CLIENT_ID=teste --dart-define=ARCGIS_API_KEY=teste
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/flutter

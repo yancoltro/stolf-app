@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stolf_app/app/app_scope.dart';
 import 'package:stolf_app/app/feature_flags.dart';
@@ -8,11 +9,14 @@ import 'package:stolf_app/app/routes.dart';
 import 'package:stolf_app/app/stolf_app.dart';
 import 'package:stolf_app/data/app_repository.dart';
 import 'package:stolf_app/domain/export_table.dart';
+import 'package:stolf_app/domain/map_source.dart' as sources show sourceFor;
+import 'package:stolf_app/domain/map_source.dart' hide sourceFor;
 import 'package:stolf_app/domain/sheet_document.dart';
 import 'package:stolf_app/domain/survey.dart';
 import 'package:stolf_app/services/drive_service.dart';
 import 'package:stolf_app/services/file_exporter.dart';
 import 'package:stolf_app/services/location_service.dart';
+import 'package:stolf_app/services/map_tiles.dart';
 import 'package:stolf_app/services/sound_service.dart';
 import 'package:stolf_app/state/app_state.dart';
 import 'package:stolf_app/state/app_store.dart';
@@ -78,6 +82,57 @@ final class FakeDrive implements DriveService {
   }) async => uploads.add((documents: documents, folder: folderName));
 }
 
+/// Imagens de mentira. Guarda o endereço de cada quadro pedido.
+final class FakeMapTiles implements MapTileService {
+  FakeMapTiles({this.arcgisKey = 'chave'});
+
+  final String arcgisKey;
+  final List<String> requested = [];
+  final ValueNotifier<bool> failing = ValueNotifier(false);
+  int openSessions = 0;
+
+  @override
+  List<MapBackground> get backgrounds =>
+      availableBackgrounds(arcgisKey: arcgisKey);
+
+  @override
+  MapSource sourceFor(MapBackground preferred) =>
+      sources.sourceFor(preferred, arcgisKey: arcgisKey);
+
+  @override
+  MapTileSession open() {
+    openSessions++;
+    return _FakeSession(this);
+  }
+}
+
+final class _FakeSession implements MapTileSession {
+  _FakeSession(this._service);
+
+  final FakeMapTiles _service;
+
+  @override
+  late final TileProvider provider = _FakeTileProvider(_service.requested);
+
+  @override
+  ValueListenable<bool> get failing => _service.failing;
+
+  @override
+  void close() => _service.openSessions--;
+}
+
+final class _FakeTileProvider extends TileProvider {
+  _FakeTileProvider(this._requested);
+
+  final List<String> _requested;
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    _requested.add(getTileUrl(coordinates, options));
+    return MemoryImage(TileProvider.transparentImage);
+  }
+}
+
 /// App completo com serviços de mentira.
 final class TestApp {
   TestApp({
@@ -88,8 +143,10 @@ final class TestApp {
     this.flags = const FeatureFlags(),
     this.storage = StorageHealth.ready,
     this.drive,
+    FakeMapTiles? mapTiles,
     AppRepository? repository,
-  }) : store = AppStore(state ?? initialState()),
+  }) : mapTiles = mapTiles ?? FakeMapTiles(),
+       store = AppStore(state ?? initialState()),
        location = FakeLocation(location) {
     persister = StatePersister(
       store: store,
@@ -102,6 +159,8 @@ final class TestApp {
   final FakeSound sound = FakeSound();
   final FakeExporter exporter = FakeExporter();
   final FakeDrive? drive;
+  final FakeMapTiles mapTiles;
+  final List<Uri> openedLinks = [];
   final FeatureFlags flags;
   final StorageHealth storage;
   late final StatePersister persister;
@@ -136,6 +195,8 @@ final class TestApp {
             location: this.location,
             sound: sound,
             exporter: exporter,
+            mapTiles: mapTiles,
+            openLink: (address) async => openedLinks.add(address),
             drive: drive,
             flags: flags,
             storage: storage,

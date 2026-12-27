@@ -1,5 +1,7 @@
 import { expect, test } from '../support/app.ts';
 
+test.use({ allowedHosts: /^(localhost|tile\.openstreetmap\.org)$/ });
+
 test('explora os dados de exemplo e depois os remove', async ({ app }) => {
   await app.open();
   await app.loadExamples();
@@ -43,6 +45,59 @@ test('as preferências do mapa e do gráfico ficam salvas', async ({ app, page }
   await app.button('Configurar gráfico').click();
   await expect(app.radio('Barras')).toBeChecked();
   await expect(app.radio('4 MPa')).toBeChecked();
+});
+
+test('o mapa mostra as ruas do lugar e só pede imagens quando aberto', async ({ app, tiles }) => {
+  await app.open();
+  await app.loadExamples();
+  expect(tiles).toEqual([]);
+  await app.button(/^Talhão 3/).click();
+  await expect(app.button(/^© colaboradores do OpenStreetMap/)).toBeVisible();
+  await expect.poll(() => tiles.length).toBeGreaterThan(0);
+  // Sudoeste de Piracicaba, no nível 16.
+  for (const tile of tiles) {
+    const [zoom, x, y] = new URL(tile).pathname.match(/\d+/g)!.map(Number);
+    const side = 2 ** zoom!;
+    expect((x! / side) * 360 - 180).toBeCloseTo(-47.65, 1);
+    expect(y! / side).toBeCloseTo(0.5649, 2);
+  }
+});
+
+test('mapa em tela cheia com zoom, escolha e volta', async ({ app, page, tiles }) => {
+  await app.open();
+  await app.loadExamples();
+  await app.button(/^Talhão 3/).click();
+  await app.button('Abrir mapa em tela cheia').click();
+  await expect(app.button('Fechar mapa')).toBeVisible();
+
+  const closest = (): number =>
+    Math.max(...tiles.map((url) => Number(new URL(url).pathname.split('/')[1])));
+  await page.mouse.move(195, 420);
+  await expect(async () => {
+    await page.mouse.wheel(0, -300);
+    expect(closest()).toBe(19);
+  }).toPass();
+  await app.button('Ver tudo').click();
+
+  await app.button(/^Ponto P-02/).click();
+  await expect(app.text(/^Ponto P-02: /)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(app.button('Fechar mapa')).toBeHidden();
+  await expect(app.button(/^Ponto P-02/)).toBeVisible();
+});
+
+test('sem as imagens, o mapa avisa e os pontos continuam lá', async ({ app, context, page }) => {
+  await app.open();
+  await app.loadExamples();
+  await context.route(/tile\.openstreetmap\.org/, (route) => route.abort('internetdisconnected'));
+  await app.button(/^Talhão 3/).click();
+  await expect(app.text(/^Não foi possível carregar a imagem/)).toBeVisible();
+  await app.button(/^Ponto P-02/).click();
+
+  await context.unroute(/tile\.openstreetmap\.org/);
+  await app.button('Tentar de novo').click();
+  await expect(app.text(/^Não foi possível carregar a imagem/)).toBeHidden();
+  expect(page.url()).toContain('relatorios');
 });
 
 test('gráfico em tela cheia com zoom', async ({ app, page }) => {
