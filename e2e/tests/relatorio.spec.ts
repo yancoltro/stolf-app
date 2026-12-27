@@ -24,9 +24,8 @@ test('compara perfis com toque longo', async ({ app }) => {
   await app.open();
   await app.loadExamples();
   await app.button(/^Talhão 3/).click();
-  await app.longPress(app.button(/^Ponto P-01/));
-  await app.longPress(app.button(/^Média do talhão/));
-  await expect(app.text('Comparando 3 pontos')).toBeVisible();
+  await app.longPress(app.button(/^Ponto P-01/), app.text('Comparando 2 pontos'));
+  await app.longPress(app.button(/^Média do talhão/), app.text('Comparando 3 pontos'));
   await app.button('Limpar comparação').click();
   await expect(app.text('Comparando 3 pontos')).toBeHidden();
 });
