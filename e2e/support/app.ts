@@ -56,8 +56,15 @@ export class StolfApp {
     await expect(this.text('2 talhões · 28 pontos')).toBeVisible();
   }
 
-  async longPress(target: Locator): Promise<void> {
-    await target.click({ delay: 650 });
+  /**
+   * Segura até ver a reação, como uma pessoa. Com tempo fixo, uma travada da
+   * página durante o toque faz o Flutter ler um toque simples.
+   */
+  async longPress(target: Locator, reaction: Locator): Promise<void> {
+    await target.hover();
+    await this.page.mouse.down();
+    await expect(reaction).toBeVisible();
+    await this.page.mouse.up();
   }
 }
 
