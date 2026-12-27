@@ -61,6 +61,19 @@ final class _ExportPageState extends State<ExportPage> {
     }
   }
 
+  void _selectDestination(ExportDestination destination) {
+    setState(() => _destination = destination);
+    switch (destination) {
+      case ExportDestination.drive:
+        // Uma falha aqui é explicada quando o usuário tentar entrar.
+        context.services.drive!.prepare().ignore();
+      case ExportDestination.csv ||
+          ExportDestination.pdf ||
+          ExportDestination.stolfSheet:
+        break;
+    }
+  }
+
   Future<void> _connect() async {
     final account = await context.services.drive!.connect();
     if (mounted) setState(() => _account = account);
@@ -151,7 +164,7 @@ final class _ExportPageState extends State<ExportPage> {
         _Destinations(
           selected: _destination,
           driveEnabled: driveEnabled,
-          onSelected: (value) => setState(() => _destination = value),
+          onSelected: _selectDestination,
         ),
         const SectionLabel('O que exportar'),
         _ScopeCard(

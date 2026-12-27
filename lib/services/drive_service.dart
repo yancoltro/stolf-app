@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
 import '../domain/export_table.dart';
@@ -19,6 +18,9 @@ final class DriveException implements Exception {
 
 /// Envio das planilhas para o Google Drive.
 abstract interface class DriveService {
+  /// Carrega o que é do Google. Só acontece quando o usuário escolhe o Drive.
+  Future<void> prepare();
+
   /// Pede a conta e a permissão. Devolve o e-mail conectado.
   Future<String> connect();
 
@@ -34,36 +36,11 @@ abstract interface class DriveService {
 
 /// De onde vem a autorização do Google.
 abstract interface class AccessTokenSource {
+  /// Deixa tudo pronto para [token], que precisa abrir uma janela logo após o
+  /// toque para o navegador não a bloquear.
+  Future<void> prepare();
   Future<String> token();
   Future<void> forget();
-}
-
-final class GoogleTokenSource implements AccessTokenSource {
-  GoogleTokenSource(this._clientId);
-
-  final String _clientId;
-  Future<void>? _ready;
-  String? _token;
-
-  @override
-  Future<String> token() async {
-    final current = _token;
-    if (current != null) return current;
-    await (_ready ??= GoogleSignIn.instance.initialize(clientId: _clientId));
-    final authorization = await GoogleSignIn.instance.authorizationClient
-        .authorizeScopes(const [driveFileScope]);
-    return _token = authorization.accessToken;
-  }
-
-  @override
-  Future<void> forget() async {
-    final current = _token;
-    _token = null;
-    if (current == null) return;
-    await GoogleSignIn.instance.authorizationClient.clearAuthorizationToken(
-      accessToken: current,
-    );
-  }
 }
 
 typedef _Json = Map<String, Object?>;
@@ -80,6 +57,9 @@ final class GoogleDriveService implements DriveService {
 
   /// Propriedade que liga a planilha ao talhão, mesmo se ela for renomeada.
   static const _fieldKey = 'stolfField';
+
+  @override
+  Future<void> prepare() => _tokens.prepare();
 
   @override
   Future<String> connect() async {

@@ -11,6 +11,9 @@ final class FakeTokens implements AccessTokenSource {
   int forgotten = 0;
 
   @override
+  Future<void> prepare() async {}
+
+  @override
   Future<String> token() async => 'chave';
 
   @override

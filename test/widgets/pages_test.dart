@@ -222,8 +222,10 @@ void main() {
       final drive = FakeDrive();
       final app = TestApp(state: withExamples(), drive: drive);
       await app.pump(tester, location: Routes.export);
+      expect(drive.prepared, 0);
       await tester.tap(labeled('Google Drive'));
       await tester.pumpAndSettle();
+      expect(drive.prepared, 1);
       await tester.tap(labeled('Entrar e enviar para o Drive'));
       await tester.pump();
       await tester.pump();

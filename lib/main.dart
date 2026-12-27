@@ -11,6 +11,7 @@ import 'data/app_repository.dart';
 import 'data/open_repository.dart';
 import 'services/drive_service.dart';
 import 'services/file_exporter.dart';
+import 'services/google_token_source.dart';
 import 'services/location_service.dart';
 import 'services/sound_service.dart';
 import 'state/app_state.dart';
@@ -42,12 +43,13 @@ Future<AppServices> _startServices() async {
     location: DeviceLocationService(),
     sound: createSoundService(),
     exporter: createFileExporter(),
-    drive: flags.googleDrive
-        ? GoogleDriveService(
-            client: http.Client(),
-            tokens: GoogleTokenSource(flags.googleClientId),
-          )
-        : null,
+    drive: switch (createGoogleTokenSource(flags.googleClientId)) {
+      final tokens? => GoogleDriveService(
+        client: http.Client(),
+        tokens: tokens,
+      ),
+      null => null,
+    },
     flags: flags,
     storage: health,
   );

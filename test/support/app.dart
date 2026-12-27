@@ -59,6 +59,11 @@ final class FakeDrive implements DriveService {
   bool fails = false;
   final List<({List<SheetDocument> documents, String folder})> uploads = [];
 
+  int prepared = 0;
+
+  @override
+  Future<void> prepare() async => prepared++;
+
   @override
   Future<String> connect() async =>
       fails ? throw const DriveException('sem rede') : 'produtor@example.com';

@@ -12,6 +12,4 @@ final class FeatureFlags {
   /// Identificação do app no Google. Sem ela, o Google Drive aparece como
   /// "em breve".
   final String googleClientId;
-
-  bool get googleDrive => googleClientId.isNotEmpty;
 }
