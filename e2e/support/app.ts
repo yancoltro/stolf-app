@@ -68,14 +68,24 @@ declare global {
 }
 RegExp.escape ??= (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-type Fixtures = { app: StolfApp; problems: string[] };
+type Fixtures = { app: StolfApp; problems: string[]; allowedHosts: RegExp };
 
-/** Todo teste falha se a página tiver erro de script ou arquivo faltando. */
+/**
+ * Todo teste falha se a página tiver erro de script, arquivo faltando ou
+ * pedido a outro site: os dados do usuário não saem do aparelho.
+ */
 export const test = base.extend<Fixtures>({
+  allowedHosts: [/^localhost$/, { option: true }],
   problems: [
-    async ({ page }, use) => {
+    async ({ page, allowedHosts }, use) => {
       const problems: string[] = [];
       page.on('pageerror', (error) => problems.push(String(error)));
+      page.on('request', (request) => {
+        const { protocol, hostname } = new URL(request.url());
+        if (protocol.startsWith('http') && !allowedHosts.test(hostname)) {
+          problems.push(`pedido externo: ${request.url()}`);
+        }
+      });
       page.on('response', (response) => {
         if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
       });

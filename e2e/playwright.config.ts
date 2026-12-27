@@ -3,12 +3,12 @@ import { defineConfig } from 'playwright/test';
 import { basePathOf, buildFolder } from './support/server.ts';
 
 /**
- * `web` é o build publicado. `web-preview` é o mesmo app com as telas de
- * cadastro de equipamento liberadas.
+ * `web` é o build publicado. `web-preview` é o mesmo app com o cadastro de
+ * equipamento e o Google Drive liberados.
  */
 const builds = [
-  { name: 'publicado', folder: 'web', port: 8201, testIgnore: /novo-equipamento/ },
-  { name: 'previa', folder: 'web-preview', port: 8202, testMatch: /novo-equipamento/ },
+  { name: 'publicado', folder: 'web', port: 8201, testIgnore: /novo-equipamento|drive/ },
+  { name: 'previa', folder: 'web-preview', port: 8202, testMatch: /novo-equipamento|drive/ },
 ] as const;
 
 const urlOf = ({ folder, port }: (typeof builds)[number]): string =>

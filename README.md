@@ -64,7 +64,7 @@ flutter test
 De ponta a ponta, no navegador. Eles usam os dois builds:
 
 ```bash
-tool/build_web.sh build/web && tool/build_web.sh build/web-preview --dart-define=FEATURE_NOVO_EQUIPAMENTO=true
+tool/build_web.sh build/web && tool/build_web.sh build/web-preview --dart-define=FEATURE_NOVO_EQUIPAMENTO=true --dart-define=GOOGLE_CLIENT_ID=teste
 ```
 
 ```bash
