@@ -1,0 +1,111 @@
+name: App
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  testes:
+    name: Análise e testes unitários
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/flutter
+        with:
+          version: ${{ env.FLUTTER_VERSION }}
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: flutter analyze
+      - run: flutter test
+
+  build:
+    name: Build (${{ matrix.output }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - output: web
+            options: --dart-define=GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
+          # Só para os testes: o cadastro de equipamento e o Drive liberados.
+          - output: web-preview
+            options: --dart-define=FEATURE_NOVO_EQUIPAMENTO=true --dart-define=GOOGLE_CLIENT_ID=teste
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/flutter
+        with:
+          version: ${{ env.FLUTTER_VERSION }}
+      - name: Compilar para o endereço do GitHub Pages
+        run: >
+          tool/build_web.sh "build/${{ matrix.output }}"
+          --base-href "/${{ github.event.repository.name }}/"
+          ${{ matrix.options }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.output }}
+          path: build/${{ matrix.output }}
+          include-hidden-files: true
+          retention-days: 7
+
+  navegador:
+    name: Testes no navegador
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          path: build
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorio-dos-testes
+          path: e2e/playwright-report
+          retention-days: 7
+
+  publicar:
+    name: Publicar no GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: [testes, navegador]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # O mesmo build que passou nos testes do navegador.
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: web
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4

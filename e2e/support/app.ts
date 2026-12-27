@@ -1,0 +1,102 @@
+import { expect, test as base, type Locator, type Page } from 'playwright/test';
+
+export type Section = 'Coletar' | 'Relatórios' | 'Equipamentos' | 'Exportar' | 'Sobre';
+
+/** Leituras de um ponto cujo perfil é 0,5 · 1,9 · 3,7 · 5,5 MPa. */
+export const sampleDepths = ['6', '10', '12,5', '14,5', '16', '17,5', '18,5', '20', '21,5', '23'];
+
+/** Ações de quem usa o app, pelos nomes que o leitor de tela fala. */
+export class StolfApp {
+  constructor(readonly page: Page) {}
+
+  async open(hash = '#/coletar'): Promise<void> {
+    await this.page.goto(`./${hash}`);
+    await expect(this.section('Sobre')).toBeVisible({ timeout: 25_000 });
+  }
+
+  button(name: string | RegExp): Locator {
+    return this.page.getByRole('button', { name, exact: true });
+  }
+
+  section(name: Section): Locator {
+    return this.button(name);
+  }
+
+  radio(name: string | RegExp): Locator {
+    return this.page.getByRole('radio', { name, exact: true });
+  }
+
+  text(value: string | RegExp): Locator {
+    return this.page.getByText(value).first();
+  }
+
+  /**
+   * O Flutter troca o campo da árvore de acessibilidade por um de verdade
+   * quando ele recebe o foco. Digitar antes disso perde as letras.
+   */
+  async type(label: string, value: string): Promise<void> {
+    const field = this.page.getByLabel(new RegExp(`^${RegExp.escape(label)}`));
+    await expect(async () => {
+      await field.click({ timeout: 2_000 });
+      await field.fill(value, { timeout: 2_000 });
+      await expect(field).toHaveValue(value, { timeout: 500 });
+    }).toPass();
+  }
+
+  async register(depths: readonly string[]): Promise<void> {
+    for (const depth of depths) {
+      await this.type('Digitar profundidade em centímetros', depth);
+      await this.button(/^Registrar/).click();
+    }
+  }
+
+  async loadExamples(): Promise<void> {
+    await this.section('Relatórios').click();
+    await this.button('Ver com dados de exemplo').click();
+    await expect(this.text('2 talhões · 28 pontos')).toBeVisible();
+  }
+
+  async longPress(target: Locator): Promise<void> {
+    await target.click({ delay: 650 });
+  }
+}
+
+declare global {
+  interface RegExpConstructor {
+    escape(text: string): string;
+  }
+}
+RegExp.escape ??= (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+type Fixtures = { app: StolfApp; problems: string[]; allowedHosts: RegExp };
+
+/**
+ * Todo teste falha se a página tiver erro de script, arquivo faltando ou
+ * pedido a outro site: os dados do usuário não saem do aparelho.
+ */
+export const test = base.extend<Fixtures>({
+  allowedHosts: [/^localhost$/, { option: true }],
+  problems: [
+    async ({ page, allowedHosts }, use) => {
+      const problems: string[] = [];
+      page.on('pageerror', (error) => problems.push(String(error)));
+      page.on('request', (request) => {
+        const { protocol, hostname } = new URL(request.url());
+        if (protocol.startsWith('http') && !allowedHosts.test(hostname)) {
+          problems.push(`pedido externo: ${request.url()}`);
+        }
+      });
+      page.on('response', (response) => {
+        if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
+      });
+      await use(problems);
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+  app: async ({ page }, use) => {
+    await use(new StolfApp(page));
+  },
+});
+
+export { expect };

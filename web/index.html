@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>StolfApp</title>
+  <meta name="description" content="Coleta e relatórios de compactação do solo com o penetrômetro de impacto Stolf.">
+  <meta name="theme-color" content="#F3F5EE">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="StolfApp">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body { margin: 0; background: #1E3A2A }
+    #abrindo {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      font: 600 15px system-ui, sans-serif; color: #C8D8BE;
+      text-align: center; padding: 24px;
+      /* Só aparece em conexões lentas. */
+      opacity: 0; animation: mostrar .3s 1.2s forwards;
+    }
+    @keyframes mostrar { to { opacity: 1 } }
+  </style>
+</head>
+<body>
+  <div id="abrindo" role="status">Abrindo o StolfApp…</div>
+  <noscript>O StolfApp precisa de JavaScript para funcionar.</noscript>
+  <script src="start.js" data-app="flutter_bootstrap.js"></script>
+</body>
+</html>

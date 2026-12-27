@@ -1,0 +1,14 @@
+{
+  "name": "stolf-app-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "playwright": "1.63.0",
+    "typescript": "5.9.3"
+  }
+}
