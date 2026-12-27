@@ -1,0 +1,28 @@
+name: Flutter
+description: Instala o Flutter na versão pedida e baixa as dependências do app.
+
+inputs:
+  version:
+    description: Versão do Flutter
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/flutter
+          ~/.pub-cache
+        key: flutter-${{ runner.os }}-${{ inputs.version }}-${{ hashFiles('pubspec.lock') }}
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        if [ ! -x ~/flutter/bin/flutter ]; then
+          git clone --quiet --depth 1 --branch "$VERSION" https://github.com/flutter/flutter.git ~/flutter
+        fi
+        echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+        ~/flutter/bin/flutter config --no-analytics > /dev/null
+        ~/flutter/bin/flutter precache --web
+        ~/flutter/bin/flutter pub get --enforce-lockfile
