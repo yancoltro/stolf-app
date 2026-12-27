@@ -66,7 +66,7 @@ TextStyle appText(
   FontWeight weight = FontWeight.w500,
   Color color = AppColors.mata,
   double? height,
-  double? spacing,
+  double spacing = 0,
   bool tabular = false,
 }) => TextStyle(
   fontFamily: appFontFamily,

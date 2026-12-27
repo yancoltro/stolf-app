@@ -148,7 +148,12 @@ final class _ChartFullscreenState extends State<ChartFullscreen> {
                     Row(
                       spacing: 8,
                       children: [
-                        Expanded(child: widget.header),
+                        Expanded(
+                          child: Semantics(
+                            container: true,
+                            child: widget.header,
+                          ),
+                        ),
                         AppIconButton(
                           icon: AppIcon.close,
                           label: 'Fechar tela cheia',
@@ -162,11 +167,14 @@ final class _ChartFullscreenState extends State<ChartFullscreen> {
                     ),
                     Expanded(child: LayoutBuilder(builder: _buildChart)),
                     _buildControls(),
-                    Text(
-                      'Pinça ou rolagem do mouse para zoom · arraste para '
-                      'mover · toque para ver o valor · toque duplo volta',
-                      textAlign: TextAlign.center,
-                      style: appText(11, color: AppColors.textFaint),
+                    Semantics(
+                      container: true,
+                      child: Text(
+                        'Pinça ou rolagem do mouse para zoom · arraste para '
+                        'mover · toque para ver o valor · toque duplo volta',
+                        textAlign: TextAlign.center,
+                        style: appText(11, color: AppColors.textFaint),
+                      ),
                     ),
                   ],
                 ),
@@ -224,6 +232,7 @@ final class _ChartFullscreenState extends State<ChartFullscreen> {
             clipBehavior: Clip.none,
             children: [
               Semantics(
+                container: true,
                 image: true,
                 label: 'Resistência à penetração em MPa por profundidade em cm',
                 child: CustomPaint(size: size, painter: ChartPainter(scene)),
@@ -255,10 +264,14 @@ final class _ChartFullscreenState extends State<ChartFullscreen> {
         onPressed: () => _zoom(_buttonZoom, _window.middleCm),
       ),
       Expanded(
-        child: Text(
-          depthRange(_window.fromCm, _window.toCm),
-          textAlign: TextAlign.center,
-          style: appText(14, weight: FontWeight.w800, tabular: true),
+        child: Semantics(
+          container: true,
+          liveRegion: true,
+          child: Text(
+            depthRange(_window.fromCm, _window.toCm),
+            textAlign: TextAlign.center,
+            style: appText(14, weight: FontWeight.w800, tabular: true),
+          ),
         ),
       ),
       StepButton(

@@ -120,10 +120,13 @@ final class _LiveSettingsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final all = context.appState.settings;
-    final settings = all.liveChart;
-    void update(LiveChartSettings next) =>
-        context.dispatch(SettingsChanged(all.copyWith(liveChart: next)));
+    final settings = context.appState.settings.liveChart;
+    void update(LiveChartSettings Function(LiveChartSettings current) change) =>
+        context.dispatch(
+          SettingsChanged(
+            (all) => all.copyWith(liveChart: change(all.liveChart)),
+          ),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -142,7 +145,8 @@ final class _LiveSettingsSheet extends StatelessWidget {
           },
           child: Segmented(
             selected: settings.references,
-            onChanged: (value) => update(settings.copyWith(references: value)),
+            onChanged: (value) =>
+                update((current) => current.copyWith(references: value)),
             choices: [
               for (final lines in ReferenceLines.values)
                 (
@@ -161,7 +165,8 @@ final class _LiveSettingsSheet extends StatelessWidget {
           title: 'Legenda',
           child: Segmented(
             selected: settings.legend,
-            onChanged: (value) => update(settings.copyWith(legend: value)),
+            onChanged: (value) =>
+                update((current) => current.copyWith(legend: value)),
             choices: legendChoices,
           ),
         ),
@@ -171,24 +176,25 @@ final class _LiveSettingsSheet extends StatelessWidget {
               label: 'Mostrar valores (MPa)',
               value: settings.showValues,
               onChanged: (value) =>
-                  update(settings.copyWith(showValues: value)),
+                  update((current) => current.copyWith(showValues: value)),
             ),
             ToggleRow(
               label: 'Cores das classes',
               value: settings.classColors,
               onChanged: (value) =>
-                  update(settings.copyWith(classColors: value)),
+                  update((current) => current.copyWith(classColors: value)),
             ),
             ToggleRow(
               label: 'Linhas verticais',
               value: settings.verticalLines,
               onChanged: (value) =>
-                  update(settings.copyWith(verticalLines: value)),
+                  update((current) => current.copyWith(verticalLines: value)),
             ),
             ToggleRow(
               label: 'Mostrar pico do perfil',
               value: settings.showPeak,
-              onChanged: (value) => update(settings.copyWith(showPeak: value)),
+              onChanged: (value) =>
+                  update((current) => current.copyWith(showPeak: value)),
             ),
           ],
         ),

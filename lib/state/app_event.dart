@@ -12,10 +12,16 @@ sealed class AppEvent {
 
 // Coleta
 
-/// A haste foi arrastada ou os botões + e − foram usados.
+/// A haste foi arrastada até uma profundidade.
 final class RodMoved extends AppEvent {
   const RodMoved(this.depthCm);
   final double depthCm;
+}
+
+/// Os botões + e − ou as setas do teclado foram usados.
+final class RodNudged extends AppEvent {
+  const RodNudged(this.deltaCm);
+  final double deltaCm;
 }
 
 /// A profundidade foi digitada. Pode ficar abaixo da última leitura, e nesse
@@ -89,8 +95,11 @@ final class EquipmentAdded extends AppEvent {
 // Preferências
 
 final class SettingsChanged extends AppEvent {
-  const SettingsChanged(this.settings);
-  final AppSettings settings;
+  const SettingsChanged(this.change);
+
+  /// Aplicada às preferências do momento, para dois toques seguidos não
+  /// desfazerem um ao outro.
+  final AppSettings Function(AppSettings current) change;
 }
 
 // Dados de exemplo

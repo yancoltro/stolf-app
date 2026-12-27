@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'tokens.dart';
 
 /// Papel de um controle para leitores de tela.
-enum PressRole { button, radio, toggle, tab, link }
+enum PressRole { button, radio, toggle, tab }
 
 /// Área tocável. É a base de todos os botões do app: cuida de toque, mouse,
 /// teclado, foco e leitor de tela em um só lugar.
@@ -93,9 +93,8 @@ final class _PressableState extends State<Pressable> {
       onTap: widget.onPressed,
       button: switch (widget.role) {
         PressRole.button || PressRole.tab => true,
-        PressRole.radio || PressRole.toggle || PressRole.link => null,
+        PressRole.radio || PressRole.toggle => null,
       },
-      link: widget.role == PressRole.link ? true : null,
       inMutuallyExclusiveGroup: widget.role == PressRole.radio ? true : null,
       checked: widget.role == PressRole.radio ? widget.selected : null,
       toggled: widget.role == PressRole.toggle ? widget.selected : null,

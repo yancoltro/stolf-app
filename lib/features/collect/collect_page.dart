@@ -215,7 +215,6 @@ final class _Header extends StatelessWidget {
             const GpsChip(),
             Pressable(
               radius: 16,
-              role: PressRole.link,
               label: 'Equipamento: $equipmentName',
               onPressed: () => context.go(Routes.equipment),
               child: Container(
@@ -321,6 +320,7 @@ final class _Actions extends StatelessWidget {
     spacing: 10,
     children: [
       Expanded(
+        flex: 3,
         child: AppButton(
           text: 'Desfazer',
           label: 'Desfazer última leitura',
@@ -334,7 +334,7 @@ final class _Actions extends StatelessWidget {
         ),
       ),
       Expanded(
-        flex: 2,
+        flex: 5,
         child: AppButton(
           text: 'Concluir ponto',
           icon: AppIcon.check,

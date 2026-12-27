@@ -30,6 +30,7 @@ final class RodCard extends StatelessWidget {
           lastDepthCm: draft.last?.depthCm,
           height: height,
           onChanged: (depth) => context.dispatch(RodMoved(depth)),
+          onNudged: (delta) => context.dispatch(RodNudged(delta)),
         ),
         Expanded(
           child: SizedBox(
@@ -54,18 +55,16 @@ final class RodCard extends StatelessWidget {
                       child: StepButton(
                         icon: AppIcon.minus,
                         label: 'Diminuir 0,5 cm',
-                        onPressed: () => context.dispatch(
-                          RodMoved(draft.depthCm - rodStepCm),
-                        ),
+                        onPressed: () =>
+                            context.dispatch(const RodNudged(-rodStepCm)),
                       ),
                     ),
                     Expanded(
                       child: StepButton(
                         icon: AppIcon.plus,
                         label: 'Aumentar 0,5 cm',
-                        onPressed: () => context.dispatch(
-                          RodMoved(draft.depthCm + rodStepCm),
-                        ),
+                        onPressed: () =>
+                            context.dispatch(const RodNudged(rodStepCm)),
                       ),
                     ),
                   ],

@@ -16,10 +16,11 @@ const double rodStepCm = 0.5;
 AppState reduce(AppState state, AppEvent event) => switch (event) {
   RodMoved(:final depthCm) => _whileCollecting(
     state,
-    (draft) => draft.copyWith(
-      depthCm: _toPrecision(depthCm)
-          .clamp(draft.minimumDepthCm, maximumDepthCm),
-    ),
+    (draft) => _rodAt(draft, depthCm),
+  ),
+  RodNudged(:final deltaCm) => _whileCollecting(
+    state,
+    (draft) => _rodAt(draft, draft.depthCm + deltaCm),
   ),
   DepthTyped(:final depthCm) => _whileCollecting(
     state,
@@ -65,7 +66,9 @@ AppState reduce(AppState state, AppEvent event) => switch (event) {
     customEquipments: [...state.customEquipments, equipment],
     activeEquipmentId: equipment.id,
   ),
-  SettingsChanged(:final settings) => state.copyWith(settings: settings),
+  SettingsChanged(:final change) => state.copyWith(
+    settings: change(state.settings),
+  ),
   ExamplesLoaded(:final fields, :final points) =>
     state.hasExamples
         ? state
@@ -75,6 +78,10 @@ AppState reduce(AppState state, AppEvent event) => switch (event) {
           ),
   ExamplesRemoved() => _removeExamples(state),
 };
+
+Collecting _rodAt(Collecting draft, double depthCm) => draft.copyWith(
+  depthCm: _toPrecision(depthCm).clamp(draft.minimumDepthCm, maximumDepthCm),
+);
 
 AppState _whileCollecting(
   AppState state,

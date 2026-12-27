@@ -97,7 +97,6 @@ final class _FieldCard extends StatelessWidget {
     // Com várias coletas, a barra e a nota são só da mais recente.
     final scopedNote = summary.surveyCount > 1 ? 'Última coleta: $note' : note;
     return Pressable(
-      role: PressRole.link,
       radius: 18,
       label: '${summary.field.name}. $details. $scopedNote',
       onPressed: () => context.go(Routes.fieldReport(summary.field.id)),

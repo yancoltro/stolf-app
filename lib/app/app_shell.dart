@@ -74,6 +74,7 @@ final class _AppShellState extends State<AppShell> {
           wide
               ? SafeArea(
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _SideMenu(current: current, onOpen: _open),
                       Expanded(child: body),

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/format.dart';
@@ -9,6 +11,12 @@ import '../../domain/profile.dart';
 import '../../domain/soil_class.dart';
 import '../../domain/survey.dart';
 import 'map_selection.dart';
+
+/// Com a acessibilidade ligada, o Flutter na web só entrega o toque 200 ms
+/// depois do início. O desconto mantém o toque longo em meio segundo.
+const _longPressDuration = kIsWeb
+    ? Duration(milliseconds: 300)
+    : kLongPressTimeout;
 
 /// Cor do pino de um ponto que não alcançou a profundidade escolhida.
 const _noDataColor = Color(0xFFD5DCCB);
@@ -205,12 +213,23 @@ final class _MapPin extends StatelessWidget {
     onLongPress: onToggleCompared,
     child: MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: RawGestureDetector(
         excludeFromSemantics: true,
         behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        onLongPress: onToggleCompared,
-        onSecondaryTap: onToggleCompared,
+        gestures: {
+          TapGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                TapGestureRecognizer.new,
+                (recognizer) => recognizer
+                  ..onTap = onPressed
+                  ..onSecondaryTap = onToggleCompared,
+              ),
+          LongPressGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                () => LongPressGestureRecognizer(duration: _longPressDuration),
+                (recognizer) => recognizer.onLongPress = onToggleCompared,
+              ),
+        },
         child: CustomPaint(
           size: const Size.square(extent),
           painter: _PinPainter(this),
@@ -340,7 +359,8 @@ final class _GroundPainter extends CustomPainter {
     Size size,
     ({double meters, double pixels}) scale,
   ) {
-    final end = Offset(size.width - 22, size.height - 18);
+    // Dentro do contorno do talhão, em qualquer proporção do mapa.
+    final end = Offset(size.width * 0.96 - 12, size.height * 0.957 - 12);
     final start = end - Offset(scale.pixels, 0);
     final paint = Paint()
       ..color = AppColors.textMuted

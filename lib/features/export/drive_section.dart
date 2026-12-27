@@ -256,7 +256,7 @@ final class _FolderSheetState extends State<_FolderSheet> {
     final name = folder.trim();
     if (name.isEmpty) return;
     context.dispatch(
-      SettingsChanged(context.appState.settings.copyWith(driveFolder: name)),
+      SettingsChanged((current) => current.copyWith(driveFolder: name)),
     );
     Navigator.of(context).pop();
   }

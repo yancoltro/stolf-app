@@ -43,11 +43,11 @@ final class _MapSettingsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final all = context.appState.settings;
-    final settings = all.map;
-    void update(MapSettings next) =>
-        context.dispatch(SettingsChanged(all.copyWith(map: next)));
-    void pick(MapMetric metric) => update(settings.copyWith(metric: metric));
+    final settings = context.appState.settings.map;
+    void update(MapSettings Function(MapSettings current) change) => context
+        .dispatch(SettingsChanged((all) => all.copyWith(map: change(all.map))));
+    void pick(MapMetric metric) =>
+        update((current) => current.copyWith(metric: metric));
     final metric = settings.metric;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,12 +101,13 @@ final class _MapSettingsSheet extends StatelessWidget {
               label: 'Mostrar legenda',
               value: settings.showLegend,
               onChanged: (value) =>
-                  update(settings.copyWith(showLegend: value)),
+                  update((current) => current.copyWith(showLegend: value)),
             ),
             ToggleRow(
               label: 'Mostrar ponto médio (M)',
               value: settings.showMean,
-              onChanged: (value) => update(settings.copyWith(showMean: value)),
+              onChanged: (value) =>
+                  update((current) => current.copyWith(showMean: value)),
             ),
           ],
         ),
@@ -201,10 +202,12 @@ final class _ChartSettingsSheetState extends State<_ChartSettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final all = context.appState.settings;
-    final settings = all.reportChart;
-    void update(ReportChartSettings next) =>
-        context.dispatch(SettingsChanged(all.copyWith(reportChart: next)));
+    final settings = context.appState.settings.reportChart;
+    void update(_Change change) => context.dispatch(
+      SettingsChanged(
+        (all) => all.copyWith(reportChart: change(all.reportChart)),
+      ),
+    );
     return Stack(
       children: [
         Column(
@@ -222,7 +225,8 @@ final class _ChartSettingsSheetState extends State<_ChartSettingsSheet> {
             Segmented(
               height: 40,
               selected: settings.type,
-              onChanged: (value) => update(settings.copyWith(type: value)),
+              onChanged: (value) =>
+                  update((current) => current.copyWith(type: value)),
               choices: [
                 for (final type in ChartType.values)
                   (
@@ -242,7 +246,7 @@ final class _ChartSettingsSheetState extends State<_ChartSettingsSheet> {
               child: Segmented(
                 selected: settings.verticalLines,
                 onChanged: (value) =>
-                    update(settings.copyWith(verticalLines: value)),
+                    update((current) => current.copyWith(verticalLines: value)),
                 choices: [
                   for (final lines in VerticalLines.values)
                     (
@@ -260,7 +264,8 @@ final class _ChartSettingsSheetState extends State<_ChartSettingsSheet> {
               title: 'Legenda',
               child: Segmented(
                 selected: settings.legend,
-                onChanged: (value) => update(settings.copyWith(legend: value)),
+                onChanged: (value) =>
+                    update((current) => current.copyWith(legend: value)),
                 choices: legendChoices,
               ),
             ),
@@ -320,7 +325,8 @@ final class _InfoPopover extends StatelessWidget {
   }
 }
 
-typedef _Update = ValueChanged<ReportChartSettings>;
+typedef _Change = ReportChartSettings Function(ReportChartSettings current);
+typedef _Update = void Function(_Change change);
 
 final class _LayerSection extends StatelessWidget {
   const _LayerSection({required this.settings, required this.onChanged});
@@ -342,7 +348,8 @@ final class _LayerSection extends StatelessWidget {
             ChoicePill(
               label: '$layer cm',
               selected: settings.layerCm == layer,
-              onPressed: () => onChanged(settings.copyWith(layerCm: layer)),
+              onPressed: () =>
+                  onChanged((current) => current.copyWith(layerCm: layer)),
             ),
           Expanded(
             child: CustomValueBox(
@@ -355,7 +362,7 @@ final class _LayerSection extends StatelessWidget {
                 if (layer != null &&
                     layer >= ReportChartSettings.minLayerCm &&
                     layer <= ReportChartSettings.maxLayerCm) {
-                  onChanged(settings.copyWith(layerCm: layer));
+                  onChanged((current) => current.copyWith(layerCm: layer));
                 }
               },
             ),
@@ -388,7 +395,8 @@ final class _StepSection extends StatelessWidget {
                 MpaStep.two => '2',
               },
               selected: settings.step == step,
-              onPressed: () => onChanged(settings.copyWith(step: step)),
+              onPressed: () =>
+                  onChanged((current) => current.copyWith(step: step)),
             ),
           ),
       ],
@@ -422,7 +430,7 @@ final class _CriticalSection extends StatelessWidget {
               selected: critical == preset,
               activeColor: AppColors.terra,
               onPressed: () =>
-                  onChanged(settings.copyWith(criticalMpa: preset)),
+                  onChanged((current) => current.copyWith(criticalMpa: preset)),
             ),
           Expanded(
             child: CustomValueBox(
@@ -437,7 +445,9 @@ final class _CriticalSection extends StatelessWidget {
                     value >= ReportChartSettings.minCriticalMpa &&
                     value <= ReportChartSettings.maxCriticalMpa) {
                   onChanged(
-                    settings.copyWith(criticalMpa: (value * 10).round() / 10),
+                    (current) => current.copyWith(
+                      criticalMpa: (value * 10).round() / 10,
+                    ),
                   );
                 }
               },
@@ -461,23 +471,26 @@ final class _Toggles extends StatelessWidget {
       ToggleRow(
         label: 'Mostrar pico do perfil',
         value: settings.showPeak,
-        onChanged: (value) => onChanged(settings.copyWith(showPeak: value)),
+        onChanged: (value) =>
+            onChanged((current) => current.copyWith(showPeak: value)),
       ),
       ToggleRow(
         label: 'Cores por classe',
         value: settings.classColors,
-        onChanged: (value) => onChanged(settings.copyWith(classColors: value)),
+        onChanged: (value) =>
+            onChanged((current) => current.copyWith(classColors: value)),
       ),
       ToggleRow(
         label: 'Mostrar valores (MPa)',
         value: settings.showValues,
-        onChanged: (value) => onChanged(settings.copyWith(showValues: value)),
+        onChanged: (value) =>
+            onChanged((current) => current.copyWith(showValues: value)),
       ),
       ToggleRow(
         label: 'Linhas horizontais',
         value: settings.horizontalLines,
         onChanged: (value) =>
-            onChanged(settings.copyWith(horizontalLines: value)),
+            onChanged((current) => current.copyWith(horizontalLines: value)),
       ),
       ...switch (settings.type) {
         ChartType.stolf => [
@@ -485,13 +498,13 @@ final class _Toggles extends StatelessWidget {
             label: 'Unir os pontos',
             value: settings.joinPoints,
             onChanged: (value) =>
-                onChanged(settings.copyWith(joinPoints: value)),
+                onChanged((current) => current.copyWith(joinPoints: value)),
           ),
           ToggleRow(
             label: 'Preencher com textura',
             value: settings.soilTexture,
             onChanged: (value) =>
-                onChanged(settings.copyWith(soilTexture: value)),
+                onChanged((current) => current.copyWith(soilTexture: value)),
           ),
         ],
         ChartType.bars => const <Widget>[],

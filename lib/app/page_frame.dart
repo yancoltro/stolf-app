@@ -42,7 +42,7 @@ final class PageFrame extends StatelessWidget {
         if (footer case final footer?)
           Padding(
             padding: EdgeInsets.fromLTRB(side, 0, side, 14),
-            child: framed(footer),
+            child: framed(SizedBox(width: double.infinity, child: footer)),
           ),
       ],
     );

@@ -15,6 +15,7 @@ final class RodRuler extends StatefulWidget {
     required this.depthCm,
     required this.lastDepthCm,
     required this.onChanged,
+    required this.onNudged,
     required this.height,
     super.key,
   });
@@ -24,6 +25,9 @@ final class RodRuler extends StatefulWidget {
   /// Última leitura, mostrada como linha tracejada.
   final double? lastDepthCm;
   final ValueChanged<double> onChanged;
+
+  /// Passo do teclado ou do leitor de tela, em centímetros.
+  final ValueChanged<double> onNudged;
   final double height;
 
   @override
@@ -35,15 +39,13 @@ final class _RodRulerState extends State<RodRuler> {
   double _startY = 0;
   bool _focused = false;
 
-  void _step(double deltaCm) => widget.onChanged(widget.depthCm + deltaCm);
-
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.arrowDown || LogicalKeyboardKey.arrowRight:
-        _step(rodStepCm);
+        widget.onNudged(rodStepCm);
       case LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.arrowLeft:
-        _step(-rodStepCm);
+        widget.onNudged(-rodStepCm);
       default:
         return KeyEventResult.ignored;
     }
@@ -61,8 +63,8 @@ final class _RodRulerState extends State<RodRuler> {
     value: _spoken(widget.depthCm),
     increasedValue: _spoken(widget.depthCm + rodStepCm),
     decreasedValue: _spoken(widget.depthCm - rodStepCm),
-    onIncrease: () => _step(rodStepCm),
-    onDecrease: () => _step(-rodStepCm),
+    onIncrease: () => widget.onNudged(rodStepCm),
+    onDecrease: () => widget.onNudged(-rodStepCm),
     child: Focus(
       onKeyEvent: _onKey,
       onFocusChange: (value) => setState(() => _focused = value),
