@@ -1,4 +1,4 @@
-import { expect, test, type Section } from '../support/app.ts';
+import { expect, mapHosts, test, type Section } from '../support/app.ts';
 
 const pages: readonly (readonly [Section, RegExp])[] = [
   ['Relatórios', /#\/relatorios$/],
@@ -61,6 +61,33 @@ test('girar o tablet troca entre uma e duas colunas', async ({ app, page }) => {
     expect(second.y).toBe(first.y);
     expect(second.x).toBeGreaterThan(first.x + first.width);
   }).toPass();
+});
+
+test.describe('relatório de um talhão no tablet', () => {
+  test.use({ allowedHosts: mapHosts });
+
+  test('em pé, o gráfico fica embaixo do mapa; deitado, ao lado', async ({ app, page }) => {
+    const upright = { width: 800, height: 1148 };
+    await page.setViewportSize(upright);
+    await app.open();
+    await app.loadExamples();
+    await app.button(/^Talhão 3/).click();
+    const boxes = async () => ({
+      map: (await app.button('Configurar mapa').boundingBox())!,
+      chart: (await app.button('Configurar gráfico').boundingBox())!,
+    });
+    await expect(async () => {
+      const { map, chart } = await boxes();
+      expect(chart.y).toBeGreaterThan(map.y + 200);
+    }).toPass();
+
+    await page.setViewportSize({ width: upright.height, height: upright.width });
+    await expect(async () => {
+      const { map, chart } = await boxes();
+      expect(chart.x).toBeGreaterThan(map.x + 200);
+      expect(Math.abs(chart.y - map.y)).toBeLessThan(60);
+    }).toPass();
+  });
 });
 
 test('o cadastro de equipamento ainda não está liberado', async ({ app, page }) => {

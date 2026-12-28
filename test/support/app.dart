@@ -254,3 +254,6 @@ Future<void> stutteringSwipe(
   await finger.up(timeStamp: elapsed);
   await tester.pumpAndSettle();
 }
+
+/// Ponto em andamento na coleta.
+Collecting draftOf(TestApp app) => app.state.stage as Collecting;

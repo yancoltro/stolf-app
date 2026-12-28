@@ -17,6 +17,9 @@ const _actionWidth = 92.0;
 /// mostrar o ícone por inteiro.
 double swipeThreshold(double width) => math.min(_actionWidth, width * 0.3);
 
+/// Abaixo desta altura, o ícone e o texto da ação ficam lado a lado.
+const _lowItem = 64.0;
+
 const _flingVelocity = 700.0;
 const _minimumFling = 32.0;
 
@@ -181,6 +184,7 @@ final class _SwipeActionsState extends State<SwipeActions>
                         armed:
                             offset.abs() >=
                             swipeThreshold(constraints.maxWidth),
+                        low: constraints.maxHeight < _lowItem,
                       ),
                     },
                   ),
@@ -212,6 +216,7 @@ final class _Underlay extends StatelessWidget {
     required this.alignment,
     required this.width,
     required this.armed,
+    required this.low,
   });
 
   final SwipeAction action;
@@ -220,6 +225,9 @@ final class _Underlay extends StatelessWidget {
 
   /// Soltar agora executa a ação.
   final bool armed;
+
+  /// Item baixo demais para o texto caber debaixo do ícone.
+  final bool low;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -233,17 +241,19 @@ final class _Underlay extends StatelessWidget {
       SizedBox(
         width: _actionWidth,
         child: AnimatedScale(
-          scale: armed ? 1.18 : 1,
+          scale: armed ? (low ? 1.1 : 1.18) : 1,
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 120),
-          child: Column(
+          child: Flex(
+            direction: low ? Axis.horizontal : Axis.vertical,
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             spacing: 4,
             children: [
               AppIconView(
                 action.icon,
-                size: 24,
+                size: low ? 18 : 24,
                 color: AppColors.surface,
                 weight: 2.2,
               ),

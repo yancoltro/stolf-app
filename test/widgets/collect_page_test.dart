@@ -27,8 +27,6 @@ final class FullDisk implements AppRepository {
 void main() {
   setUpAll(loadAppFonts);
 
-  Collecting draftOf(TestApp app) => app.state.stage as Collecting;
-
   Future<void> register(WidgetTester tester, List<double> depths) async {
     for (final depth in depths) {
       await tester.enterText(

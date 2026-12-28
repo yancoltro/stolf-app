@@ -5,11 +5,13 @@ import '../../core/format.dart';
 import '../../core/local_date.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/fields.dart';
+import '../../design_system/info_button.dart';
 import '../../design_system/overlays.dart';
 import '../../design_system/selection.dart';
 import '../../design_system/tokens.dart';
 import '../../domain/survey.dart';
 import '../../state/app_event.dart';
+import '../fields/swipeable_field.dart';
 
 Future<void> showFieldSheet(BuildContext context) => showAppSheet<void>(
   context,
@@ -64,12 +66,24 @@ final class _FieldSheetState extends State<_FieldSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 2,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'Onde você está coletando?',
-                style: appText(20, weight: FontWeight.w800),
-              ),
+            Row(
+              spacing: 2,
+              children: [
+                Flexible(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Onde você está coletando?',
+                      style: appText(20, weight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                const InfoButton(
+                  label: 'Sobre os talhões',
+                  title: 'Talhões',
+                  paragraphs: [fieldSwipeHint],
+                ),
+              ],
             ),
             Text(
               'Data da coleta: hoje, ${today.full}',
@@ -78,11 +92,16 @@ final class _FieldSheetState extends State<_FieldSheet> {
           ],
         ),
         for (final field in fields)
-          _FieldOption(
+          SwipeableField(
+            key: ValueKey(field.id),
             field: field,
-            pointCount: pointsOfField(state.points, field.id).length,
-            selected: field.id == state.currentField.id,
-            onPressed: () => _select(field.id),
+            radius: _FieldOption.radius,
+            child: _FieldOption(
+              field: field,
+              pointCount: pointsOfField(state.points, field.id).length,
+              selected: field.id == state.currentField.id,
+              onPressed: () => _select(field.id),
+            ),
           ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -119,6 +138,8 @@ final class _FieldOption extends StatelessWidget {
     required this.onPressed,
   });
 
+  static const radius = 14.0;
+
   final Field field;
   final int pointCount;
   final bool selected;
@@ -134,7 +155,7 @@ final class _FieldOption extends StatelessWidget {
       onPressed: onPressed,
       label: '${field.name}, $info',
       minHeight: 48,
-      radius: 14,
+      radius: radius,
       trailing: Text(
         info,
         style: appText(12, weight: FontWeight.w600, color: AppColors.textMuted),
