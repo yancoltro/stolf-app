@@ -66,6 +66,16 @@ export class StolfApp {
   }
 
   /**
+   * Recarrega depois de `record` aparecer no banco do navegador. A gravação
+   * termina uma fração de segundo depois de a tela mudar, e só um teste é
+   * rápido o bastante para recarregar antes dela.
+   */
+  async reloadAfterSaving(record: RegExp): Promise<void> {
+    await expect.poll(() => this.page.evaluate(readDatabase)).toMatch(record);
+    await this.page.reload();
+  }
+
+  /**
    * Segura até ver a reação, como uma pessoa. Com tempo fixo, uma travada da
    * página durante o toque faz o Flutter ler um toque simples.
    */
@@ -74,6 +84,24 @@ export class StolfApp {
     await this.page.mouse.down();
     await expect(reaction).toBeVisible();
     await this.page.mouse.up();
+  }
+}
+
+/** Roda na página: tudo o que o app gravou, do mais antigo ao mais novo. */
+async function readDatabase(): Promise<string> {
+  const settled = <T>(request: IDBRequest<T>): Promise<T> =>
+    new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  const database = await settled(indexedDB.open('stolfapp'));
+  try {
+    const stores = [...database.objectStoreNames];
+    const transaction = database.transaction(stores);
+    const records = await Promise.all(stores.map((name) => settled(transaction.objectStore(name).getAll())));
+    return JSON.stringify(records);
+  } finally {
+    database.close();
   }
 }
 

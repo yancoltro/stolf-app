@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../design_system/drag_correction.dart';
 import '../design_system/tokens.dart';
 
 /// Abas lado a lado, na ordem do menu. No celular, arrastar a tela para os
@@ -31,6 +32,10 @@ final class _TabPagesState extends State<TabPages> {
   ScrollHoldController? _hold;
   Drag? _drag;
 
+  /// Último movimento do dedo, com o sinal do sentido.
+  double _lastMove = 0;
+  double _downAt = 0;
+
   @override
   void didUpdateWidget(TabPages old) {
     super.didUpdateWidget(old);
@@ -48,15 +53,53 @@ final class _TabPagesState extends State<TabPages> {
   }
 
   void _configure(_TabSwipeRecognizer recognizer) => recognizer
-    ..onDown = ((_) => _hold = _pages.position.hold(() => _hold = null))
-    ..onStart = ((details) =>
-        _drag = _pages.position.drag(details, () => _drag = null))
-    ..onUpdate = ((details) => _drag?.update(details))
-    ..onEnd = ((details) => _drag?.end(details))
+    ..onDown = ((details) {
+      _downAt = details.globalPosition.dx;
+      _hold = _pages.position.hold(() => _hold = null);
+    })
+    ..onStart = _start
+    ..onUpdate = _move
+    ..onEnd = _release
     ..onCancel = () {
       _hold?.cancel();
       _drag?.cancel();
     };
+
+  void _start(DragStartDetails details) {
+    _drag = _pages.position.drag(details, () => _drag = null);
+    final skipped = skippedMove(
+      downAt: _downAt,
+      startedAt: details.globalPosition.dx,
+    );
+    if (skipped != 0) {
+      _move(
+        DragUpdateDetails(
+          globalPosition: details.globalPosition,
+          sourceTimeStamp: details.sourceTimeStamp,
+          delta: Offset(skipped, 0),
+          primaryDelta: skipped,
+        ),
+      );
+    }
+  }
+
+  void _move(DragUpdateDetails details) {
+    if (details.delta.dx != 0) _lastMove = details.delta.dx;
+    _drag?.update(details);
+  }
+
+  void _release(DragEndDetails details) {
+    final velocity = trustedVelocity(
+      estimated: details.primaryVelocity ?? 0,
+      lastMove: _lastMove,
+    );
+    _drag?.end(
+      DragEndDetails(
+        velocity: Velocity(pixelsPerSecond: Offset(velocity, 0)),
+        primaryVelocity: velocity,
+      ),
+    );
+  }
 
   /// Só vale quando a página para inteira na tela. Um dedo que segura a
   /// página no meio do caminho também encerra a rolagem.

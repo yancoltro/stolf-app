@@ -223,3 +223,34 @@ Future<void> loadAppFonts() async {
     ..addFont(asset('JetBrainsMono-400.ttf'));
   await Future.wait([manrope.load(), mono.load()]);
 }
+
+/// Como as posições do dedo chegam em um aparelho lento.
+enum Stutter {
+  /// Em rajada, e a última demora. A velocidade que o Flutter estima sai com o
+  /// sentido trocado.
+  burst([1, 1, 1, 2, 2, 1, 2, 28]),
+
+  /// Todas juntas, em um movimento só.
+  merged([90]);
+
+  const Stutter(this.gapsMs);
+
+  final List<int> gapsMs;
+}
+
+Future<void> stutteringSwipe(
+  WidgetTester tester,
+  Offset start,
+  double dx,
+  Stutter stutter,
+) async {
+  final gapsMs = stutter.gapsMs;
+  final finger = await tester.startGesture(start);
+  var elapsed = Duration.zero;
+  for (final gap in gapsMs) {
+    elapsed += Duration(milliseconds: gap);
+    await finger.moveBy(Offset(dx / gapsMs.length, 0), timeStamp: elapsed);
+  }
+  await finger.up(timeStamp: elapsed);
+  await tester.pumpAndSettle();
+}

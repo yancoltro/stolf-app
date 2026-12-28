@@ -87,6 +87,16 @@ void main() {
     expect(neighbor, findsNothing);
   });
 
+  testWidgets('um arraste entrecortado também troca de aba', (tester) async {
+    await TestApp().pump(tester);
+    for (final stutter in Stutter.values) {
+      await stutteringSwipe(tester, const Offset(320, 750), -250, stutter);
+      expect(marked(tester), AppTab.reports);
+      await stutteringSwipe(tester, const Offset(70, 750), 250, stutter);
+      expect(marked(tester), AppTab.collect);
+    }
+  });
+
   testWidgets('arrastar a haste para o lado não troca de aba', (tester) async {
     final app = TestApp();
     await app.pump(tester);

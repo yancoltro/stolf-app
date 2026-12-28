@@ -17,7 +17,7 @@ test('cadastra um equipamento, coleta com ele e volta ao padrão', async ({ app,
 
   await app.section('Coletar').click();
   await expect(app.button(/Stolf caseiro/)).toBeVisible();
-  await page.reload();
+  await app.reloadAfterSaving(/"name":"Stolf caseiro"/);
   await expect(app.button(/Stolf caseiro/)).toBeVisible({ timeout: 25_000 });
 
   await app.section('Equipamentos').click();

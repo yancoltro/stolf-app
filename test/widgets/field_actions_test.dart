@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stolf_app/app/routes.dart';
+import 'package:stolf_app/design_system/drag_correction.dart';
 import 'package:stolf_app/design_system/swipe_actions.dart';
 import 'package:stolf_app/domain/examples.dart';
 import 'package:stolf_app/state/app_event.dart';
@@ -30,6 +31,12 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  test('a velocidade só vale no sentido do último movimento', () {
+    expect(trustedVelocity(estimated: -900, lastMove: -3), -900);
+    expect(trustedVelocity(estimated: 7000, lastMove: -3), 0);
+    expect(trustedVelocity(estimated: 900, lastMove: 0), 0);
+  });
 
   group('soltar o item', () {
     SwipeDirection? release(double offset, {double velocity = 0}) =>
@@ -73,6 +80,27 @@ void main() {
     expect(app.state.fields, hasLength(3));
     // O gesto era do talhão: a aba continua a mesma.
     expect(find.text('2 talhões · 28 pontos'), findsOneWidget);
+  });
+
+  test('o começo descartado volta quando é longo', () {
+    expect(skippedMove(downAt: 100, startedAt: 110), 0);
+    expect(skippedMove(downAt: 100, startedAt: 240), 122);
+    expect(skippedMove(downAt: 240, startedAt: 100), -122);
+  });
+
+  testWidgets('um arraste entrecortado também vale', (tester) async {
+    await withExamples().pump(tester, location: Routes.reports);
+    for (final (dx, stutter, title) in const [
+      (-140.0, Stutter.burst, 'Excluir Talhão 3 (exemplo)?'),
+      (140.0, Stutter.burst, 'Editar talhão'),
+      (-140.0, Stutter.merged, 'Excluir Talhão 3 (exemplo)?'),
+      (140.0, Stutter.merged, 'Editar talhão'),
+    ]) {
+      await stutteringSwipe(tester, tester.getCenter(card()), dx, stutter);
+      expect(find.text(title), findsOneWidget);
+      await tester.tap(labeled('Cancelar'));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('para a esquerda exclui, depois de confirmar', (tester) async {
