@@ -55,7 +55,6 @@ final class _FieldSheetState extends State<_FieldSheet> {
   Widget build(BuildContext context) {
     final state = context.appState;
     final fields = state.fields.where((field) => !field.isExample).toList();
-    final suggestion = automaticFieldName(state.fields);
     final today = LocalDate.of(context.services.clock());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,7 +92,7 @@ final class _FieldSheetState extends State<_FieldSheet> {
               child: AppTextField(
                 controller: _name,
                 label: 'Ou crie um novo talhão',
-                placeholder: suggestion,
+                placeholder: automaticFieldName(state.fields),
                 onSubmitted: (_) => _create(),
               ),
             ),
@@ -106,10 +105,6 @@ final class _FieldSheetState extends State<_FieldSheet> {
               onPressed: _create,
             ),
           ],
-        ),
-        Text(
-          'Sem nome, ele vira $suggestion.',
-          style: appText(12, color: AppColors.textMuted),
         ),
       ],
     );

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show TextField;
@@ -50,6 +51,34 @@ void main() {
       await tester.tap(labeled('Remover exemplos'));
       await tester.pumpAndSettle();
       expect(find.text('Os relatórios aparecem aqui'), findsOneWidget);
+    });
+
+    testWidgets('o "i" explica os talhões e fecha com um toque ou Esc', (
+      tester,
+    ) async {
+      final explanation = find.textContaining('são criados na tela de coleta');
+      for (final size in const [smallPhone, phone, desktop]) {
+        await TestApp(state: withExamples())
+            .pump(tester, size: size, location: Routes.reports);
+        expect(explanation, findsNothing);
+
+        await tester.tap(labeled('Sobre os talhões'));
+        await tester.pumpAndSettle();
+        final bubble = tester.getRect(explanation);
+        expect((Offset.zero & size).deflate(16).contains(bubble.topLeft), true);
+        expect(size.width - bubble.right, greaterThan(16));
+        await tester.tapAt(size.bottomCenter(const Offset(0, -20)));
+        await tester.pumpAndSettle();
+        expect(explanation, findsNothing);
+        expect(find.text('Relatórios'), findsWidgets);
+
+        await tester.tap(labeled('Sobre os talhões'));
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(explanation, findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('abre o talhão no ponto mais resistente', (tester) async {
@@ -370,6 +399,22 @@ void main() {
         find.textContaining('0–35 cm', findRichText: true),
         findsOneWidget,
       );
+    });
+
+    testWidgets('fechar a explicação do gráfico mantém a folha aberta', (
+      tester,
+    ) async {
+      await TestApp(state: withExamples())
+          .pump(tester, location: Routes.fieldReport(talhao3.id));
+      await tester.tap(labeled('Configurar gráfico'));
+      await tester.pumpAndSettle();
+      await tester.tap(labeled('Sobre estas configurações'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('vale para todos os pontos'), findsOneWidget);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('vale para todos os pontos'), findsNothing);
+      expect(find.text('Exibição do gráfico'), findsOneWidget);
     });
 
     testWidgets('configurações do gráfico valem na hora', (tester) async {

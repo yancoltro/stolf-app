@@ -2,9 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../../app/app_scope.dart';
 import '../../core/format.dart';
-import '../../design_system/art/icons.dart';
-import '../../design_system/buttons.dart';
 import '../../design_system/fields.dart';
+import '../../design_system/info_button.dart';
 import '../../design_system/overlays.dart';
 import '../../design_system/selection.dart';
 import '../../design_system/surfaces.dart';
@@ -213,15 +212,8 @@ final class _RangeBox extends StatelessWidget {
   );
 }
 
-final class _ChartSettingsSheet extends StatefulWidget {
+final class _ChartSettingsSheet extends StatelessWidget {
   const _ChartSettingsSheet();
-
-  @override
-  State<_ChartSettingsSheet> createState() => _ChartSettingsSheetState();
-}
-
-final class _ChartSettingsSheetState extends State<_ChartSettingsSheet> {
-  bool _showInfo = false;
 
   @override
   Widget build(BuildContext context) {
@@ -231,119 +223,71 @@ final class _ChartSettingsSheetState extends State<_ChartSettingsSheet> {
         (all) => all.copyWith(reportChart: change(all.reportChart)),
       ),
     );
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            SheetHeader(
-              title: 'Exibição do gráfico',
-              trailing: AppIconButton(
-                icon: AppIcon.info,
-                label: 'Sobre estas configurações',
-                onPressed: () => setState(() => _showInfo = !_showInfo),
-              ),
-            ),
-            Segmented(
-              height: 40,
-              selected: settings.type,
-              onChanged: (value) =>
-                  update((current) => current.copyWith(type: value)),
-              choices: [
-                for (final type in ChartType.values)
-                  (
-                    value: type,
-                    label: switch (type) {
-                      ChartType.stolf => 'Stolf',
-                      ChartType.bars => 'Barras',
-                    },
-                  ),
-              ],
-            ),
-            _LayerSection(settings: settings, onChanged: update),
-            _StepSection(settings: settings, onChanged: update),
-            _CriticalSection(settings: settings, onChanged: update),
-            SettingSection(
-              title: 'Linhas verticais',
-              child: Segmented(
-                selected: settings.verticalLines,
-                onChanged: (value) =>
-                    update((current) => current.copyWith(verticalLines: value)),
-                choices: [
-                  for (final lines in VerticalLines.values)
-                    (
-                      value: lines,
-                      label: switch (lines) {
-                        VerticalLines.all => 'Todas',
-                        VerticalLines.criticalOnly => 'Só a crítica',
-                        VerticalLines.none => 'Nenhuma',
-                      },
-                    ),
-                ],
-              ),
-            ),
-            SettingSection(
-              title: 'Legenda',
-              child: Segmented(
-                selected: settings.legend,
-                onChanged: (value) =>
-                    update((current) => current.copyWith(legend: value)),
-                choices: legendChoices,
-              ),
-            ),
-            _Toggles(settings: settings, onChanged: update),
-          ],
-        ),
-        if (_showInfo)
-          const Positioned(left: 0, top: 44, width: 250, child: _InfoPopover()),
-      ],
-    );
-  }
-}
-
-final class _InfoPopover extends StatelessWidget {
-  const _InfoPopover();
-
-  @override
-  Widget build(BuildContext context) {
-    final text = appText(12, color: AppColors.surface, height: 1.4);
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.mata,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x4D1E3A2A),
-              offset: Offset(0, 8),
-              blurRadius: 24,
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4,
-          children: [
-            Text(
-              'Informações',
-              style: text.copyWith(fontWeight: FontWeight.w800),
-            ),
-            Text(
+        const SheetHeader(
+          title: 'Exibição do gráfico',
+          trailing: InfoButton(
+            label: 'Sobre estas configurações',
+            title: 'Informações',
+            paragraphs: [
               'Configure o gráfico de acordo com a sua preferência.',
-              style: text,
-            ),
-            Text(
-              'A escolha vale para todos os pontos e relatórios e fica salva '
-              'para as próximas vezes.',
-              style: text,
-            ),
+              'A escolha vale para todos os pontos e relatórios e fica '
+                  'salva para as próximas vezes.',
+            ],
+          ),
+        ),
+        Segmented(
+          height: 40,
+          selected: settings.type,
+          onChanged: (value) =>
+              update((current) => current.copyWith(type: value)),
+          choices: [
+            for (final type in ChartType.values)
+              (
+                value: type,
+                label: switch (type) {
+                  ChartType.stolf => 'Stolf',
+                  ChartType.bars => 'Barras',
+                },
+              ),
           ],
         ),
-      ),
+        _LayerSection(settings: settings, onChanged: update),
+        _StepSection(settings: settings, onChanged: update),
+        _CriticalSection(settings: settings, onChanged: update),
+        SettingSection(
+          title: 'Linhas verticais',
+          child: Segmented(
+            selected: settings.verticalLines,
+            onChanged: (value) =>
+                update((current) => current.copyWith(verticalLines: value)),
+            choices: [
+              for (final lines in VerticalLines.values)
+                (
+                  value: lines,
+                  label: switch (lines) {
+                    VerticalLines.all => 'Todas',
+                    VerticalLines.criticalOnly => 'Só a crítica',
+                    VerticalLines.none => 'Nenhuma',
+                  },
+                ),
+            ],
+          ),
+        ),
+        SettingSection(
+          title: 'Legenda',
+          child: Segmented(
+            selected: settings.legend,
+            onChanged: (value) =>
+                update((current) => current.copyWith(legend: value)),
+            choices: legendChoices,
+          ),
+        ),
+        _Toggles(settings: settings, onChanged: update),
+      ],
     );
   }
 }

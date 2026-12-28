@@ -177,6 +177,7 @@ void main() {
     await register(tester, [6]);
     await tester.tap(labeled(RegExp('^Trocar talhão')));
     await tester.pumpAndSettle();
+    expect(find.text('Talhão 2'), findsOneWidget, reason: 'nome sugerido');
     await tester.tap(labeled('Criar'));
     await tester.pumpAndSettle();
     expect(find.text('Talhão 2'), findsOneWidget);

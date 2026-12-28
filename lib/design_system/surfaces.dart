@@ -5,6 +5,7 @@ import 'art/icons.dart';
 import 'art/dash_path.dart';
 import 'art/logo.dart';
 import 'buttons.dart';
+import 'info_button.dart';
 import 'tokens.dart';
 
 /// Cartão branco.
@@ -92,12 +93,16 @@ final class PageHeader extends StatelessWidget {
   const PageHeader({
     required this.title,
     required this.subtitle,
+    this.info,
     this.showLogo = true,
     super.key,
   });
 
   final String title;
   final String subtitle;
+
+  /// Explicação logo após o título.
+  final InfoButton? info;
   final bool showLogo;
 
   @override
@@ -116,7 +121,13 @@ final class PageHeader extends StatelessWidget {
                 color: AppColors.textMuted,
               ),
             ),
-            PageTitle(title, size: 28),
+            Row(
+              spacing: 2,
+              children: [
+                Flexible(child: PageTitle(title, size: 28)),
+                ?info,
+              ],
+            ),
           ],
         ),
       ),
