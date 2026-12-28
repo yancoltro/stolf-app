@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../core/format.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
+import '../../design_system/info_button.dart';
 import '../../design_system/selection.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
@@ -40,22 +41,28 @@ final class EquipmentPage extends StatelessWidget {
           subtitle: canAdd
               ? 'Toque para usar na coleta'
               : 'Aparelho usado na coleta',
+          info: InfoButton(
+            label: 'Sobre os equipamentos',
+            title: 'Equipamentos',
+            paragraphs: canAdd
+                ? const [
+                    'O equipamento marcado é usado nas próximas coletas.',
+                    'A fórmula de cada um é calculada a partir das medidas '
+                        'cadastradas.',
+                  ]
+                : const [
+                    'Todas as coletas usam o Stolf padrão.',
+                    'Em breve, você poderá cadastrar outros aparelhos, '
+                        'inclusive caseiros, e o app calculará a fórmula pelas '
+                        'medidas de cada um.',
+                  ],
+          ),
         ),
         for (final equipment in state.equipments)
           _EquipmentCard(
             equipment: equipment,
             active: equipment.id == state.activeEquipment.id,
           ),
-        Text(
-          canAdd
-              ? 'O equipamento marcado é usado nas próximas coletas. A fórmula '
-                    'de cada um é calculada a partir das medidas cadastradas.'
-              : 'Todas as coletas usam o Stolf padrão. Em breve, você poderá '
-                    'cadastrar outros aparelhos, inclusive caseiros, e o app '
-                    'calculará a fórmula pelas medidas de cada um.',
-          textAlign: TextAlign.center,
-          style: appText(12, color: AppColors.textMuted, height: 1.35),
-        ),
       ],
     );
   }

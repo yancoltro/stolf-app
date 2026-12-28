@@ -95,7 +95,7 @@ final class _CollectPageState extends State<CollectPage> {
           draft: draft,
           height: constraints.maxHeight >= _roomyHeight ? 200 : 168,
         );
-        return constraints.maxWidth >= 720
+        return constraints.maxWidth >= 720 && !isUpright(context)
             ? _WideLayout(
                 controls: [...controls, rod, register, actions],
                 profile: profile(_wideChartHeight(constraints)),
@@ -108,7 +108,12 @@ final class _CollectPageState extends State<CollectPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: 12,
-                        children: [...controls, rod, register, profile(162)],
+                        children: [
+                          ...controls,
+                          rod,
+                          register,
+                          profile(_stackedChartHeight(constraints)),
+                        ],
                       ),
                     ),
                   ),
@@ -121,6 +126,13 @@ final class _CollectPageState extends State<CollectPage> {
       },
     );
   }
+
+  /// No celular, o gráfico tem a altura do design. No tablet em pé, ele ocupa
+  /// o que sobra debaixo dos controles.
+  static double _stackedChartHeight(BoxConstraints constraints) =>
+      constraints.maxWidth >= 600
+      ? ((constraints.maxHeight - 610) / 1.5).clamp(162, 500)
+      : 162;
 
   /// O gráfico ocupa a altura disponível ao lado dos controles.
   static double _wideChartHeight(BoxConstraints constraints) =>

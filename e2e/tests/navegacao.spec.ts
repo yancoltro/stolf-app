@@ -43,10 +43,32 @@ for (const { name, menu, ...viewport } of screens) {
   });
 }
 
+test('girar o tablet troca entre uma e duas colunas', async ({ app, page }) => {
+  const boxOf = async (name: RegExp) => (await app.button(name).boundingBox())!;
+  const upright = { width: 800, height: 1148 };
+  await page.setViewportSize(upright);
+  await app.open();
+  await app.loadExamples();
+  await expect(async () => {
+    const [first, second] = [await boxOf(/^Talhão 3/), await boxOf(/^Várzea norte/)];
+    expect(second.y).toBeGreaterThan(first.y + first.height);
+    expect(second.x).toBe(first.x);
+  }).toPass();
+
+  await page.setViewportSize({ width: upright.height, height: upright.width });
+  await expect(async () => {
+    const [first, second] = [await boxOf(/^Talhão 3/), await boxOf(/^Várzea norte/)];
+    expect(second.y).toBe(first.y);
+    expect(second.x).toBeGreaterThan(first.x + first.width);
+  }).toPass();
+});
+
 test('o cadastro de equipamento ainda não está liberado', async ({ app, page }) => {
   await app.open('#/equipamentos/novo');
   await expect(page).toHaveURL(/#\/equipamentos$/);
   await expect(app.button(/^Novo equipamento/)).toBeDisabled();
+  await app.button('Sobre os equipamentos').click();
+  await expect(app.text(/Em breve, você poderá cadastrar/)).toBeVisible();
 });
 
 test('a tela Sobre leva às referências', async ({ app }) => {

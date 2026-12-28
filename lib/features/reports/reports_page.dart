@@ -53,7 +53,9 @@ final class ReportsPage extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             const gap = 12.0;
-            final columns = constraints.maxWidth >= 680 ? 2 : 1;
+            final columns = constraints.maxWidth >= 680 && !isUpright(context)
+                ? 2
+                : 1;
             final width =
                 (constraints.maxWidth - gap * (columns - 1)) / columns;
             return Wrap(

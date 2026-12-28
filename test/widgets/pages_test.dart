@@ -488,6 +488,46 @@ void main() {
       expect(find.text('Salvar equipamento'), findsNothing);
     });
 
+    testWidgets('o "i" explica os equipamentos, com e sem o cadastro', (
+      tester,
+    ) async {
+      for (final (flags, text) in const [
+        (FeatureFlags(), 'Todas as coletas usam o Stolf padrão.'),
+        (
+          FeatureFlags(customEquipment: true),
+          'O equipamento marcado é usado nas próximas coletas.',
+        ),
+      ]) {
+        await TestApp(flags: flags).pump(tester, location: Routes.equipment);
+        expect(find.text(text), findsNothing);
+        await tester.tap(labeled('Sobre os equipamentos'));
+        await tester.pumpAndSettle();
+        expect(find.text(text), findsOneWidget);
+        await tester.tapAt(const Offset(195, 600));
+        await tester.pumpAndSettle();
+        expect(find.text(text), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('os títulos das abas ficam na mesma altura', (tester) async {
+      final tops = <double>{};
+      for (final (location, title) in const [
+        (Routes.reports, 'Relatórios'),
+        (Routes.equipment, 'Equipamentos'),
+        (Routes.export, 'Exportar'),
+      ]) {
+        await TestApp(state: withExamples()).pump(tester, location: location);
+        final header = find.descendant(
+          of: find.byType(PageHeader),
+          matching: find.text(title),
+        );
+        tops.add(tester.getTopLeft(header).dy);
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(tops, hasLength(1));
+    });
+
     testWidgets('com a feature, cadastra e passa a usar', (tester) async {
       final app = TestApp(flags: const FeatureFlags(customEquipment: true));
       await app.pump(tester, location: Routes.equipment);
