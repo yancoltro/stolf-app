@@ -17,6 +17,7 @@ import '../../domain/survey.dart';
 import '../../services/map_tiles.dart';
 import 'map_pin.dart';
 import 'map_selection.dart';
+import 'map_viewpoint.dart';
 
 /// Quanto o mapa responde aos gestos.
 enum MapGestures {
@@ -63,26 +64,20 @@ final class TerrainMap extends StatefulWidget {
     required this.source,
     required this.gestures,
     required this.controller,
+    required this.viewpoint,
     required this.onSelect,
     required this.onToggleCompared,
     super.key,
   });
-
-  /// Enquadra todos os pontos.
-  static void showAll(MapController controller, List<PinData> pins) =>
-      controller.fitCamera(_fitOf(_locationsOf(pins)));
-
-  /// Aproxima ou afasta, mantendo o centro.
-  static void zoomBy(MapController controller, double delta) => controller.move(
-    controller.camera.center,
-    controller.camera.clampZoom(controller.camera.zoom + delta),
-  );
 
   /// Pinos com posição. Precisa haver pelo menos um.
   final List<PinData> pins;
   final MapSource source;
   final MapGestures gestures;
   final MapController controller;
+
+  /// O mapa mostra este lugar e o atualiza quando a pessoa mexe nele.
+  final ValueNotifier<Viewpoint> viewpoint;
   final ValueChanged<MapTarget> onSelect;
   final ValueChanged<MapTarget> onToggleCompared;
 
@@ -101,9 +96,15 @@ CameraFit _fitOf(List<GeoPoint> locations) => CameraFit.coordinates(
   maxZoom: _closestFit,
 );
 
-/// Câmera que já abre enquadrada. Sem isso, o mapa pediria antes as imagens de
-/// um lugar qualquer.
-MapCamera _startingCamera(List<GeoPoint> locations, Size size) =>
+/// Lugar em que o mapa já abre. Sem isso, ele pediria antes as imagens de um
+/// lugar qualquer.
+ChosenPlace _startingPlace(
+  Viewpoint viewpoint,
+  List<GeoPoint> locations,
+  Size size,
+) => switch (viewpoint) {
+  final ChosenPlace place => place,
+  WholeField() => placeOf(
     _fitOf(locations).fit(
       MapCamera(
         crs: const Epsg3857(),
@@ -114,15 +115,20 @@ MapCamera _startingCamera(List<GeoPoint> locations, Size size) =>
         minZoom: _minimumZoom,
         maxZoom: _maximumZoom,
       ),
-    );
+    ),
+  ),
+};
 
 final class _TerrainMapState extends State<TerrainMap> {
   final StreamController<void> _reload = StreamController.broadcast();
   MapTileSession? _session;
   Size? _size;
 
-  /// Verdadeiro depois que a pessoa mexe no mapa.
-  bool _moved = false;
+  @override
+  void initState() {
+    super.initState();
+    widget.viewpoint.addListener(_show);
+  }
 
   @override
   void didChangeDependencies() {
@@ -133,9 +139,13 @@ final class _TerrainMapState extends State<TerrainMap> {
   @override
   void didUpdateWidget(TerrainMap old) {
     super.didUpdateWidget(old);
+    if (old.viewpoint != widget.viewpoint) {
+      old.viewpoint.removeListener(_show);
+      widget.viewpoint.addListener(_show);
+      _showAfterLayout();
+    }
     if (!listEquals(_placesOf(old.pins), _placesOf(widget.pins))) {
-      _moved = false;
-      _fitAfterLayout();
+      _showAfterLayout();
     }
   }
 
@@ -145,24 +155,35 @@ final class _TerrainMapState extends State<TerrainMap> {
 
   @override
   void dispose() {
+    widget.viewpoint.removeListener(_show);
     _session?.close();
     unawaited(_reload.close());
     super.dispose();
   }
 
-  void _fitAfterLayout() => SchedulerBinding.instance.addPostFrameCallback((_) {
-    if (mounted) TerrainMap.showAll(widget.controller, widget.pins);
-  });
+  /// Leva a câmera ao lugar pedido. Quando foi o próprio mapa que mudou de
+  /// lugar, a câmera já está lá.
+  void _show() {
+    final controller = widget.controller;
+    switch (widget.viewpoint.value) {
+      case WholeField():
+        controller.fitCamera(_fitOf(_locationsOf(widget.pins)));
+      case ChosenPlace(:final center, :final zoom):
+        final camera = controller.camera;
+        if (camera.center == center && camera.zoom == zoom) return;
+        controller.move(center, zoom);
+    }
+  }
+
+  void _showAfterLayout() =>
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _show();
+      });
 
   /// Reenquadra quando o espaço muda, por exemplo ao girar o celular.
   void _onSize(Size size) {
-    if (_size != null && _size != size && !_moved) _fitAfterLayout();
+    if (_size != null && _size != size) _showAfterLayout();
     _size = size;
-  }
-
-  void _showAll() {
-    setState(() => _moved = false);
-    TerrainMap.showAll(widget.controller, widget.pins);
   }
 
   @override
@@ -188,7 +209,11 @@ final class _TerrainMapState extends State<TerrainMap> {
   }
 
   Widget _buildMap(BuildContext context, MapTileSession session, Size size) {
-    final start = _startingCamera(_locationsOf(widget.pins), size);
+    final start = _startingPlace(
+      widget.viewpoint.value,
+      _locationsOf(widget.pins),
+      size,
+    );
     final source = widget.source;
     final everything = widget.gestures == MapGestures.everything;
     return Semantics(
@@ -208,8 +233,8 @@ final class _TerrainMapState extends State<TerrainMap> {
             maxZoom: _maximumZoom,
             backgroundColor: _groundColor,
             backgroundGridOptions: null,
-            onPositionChanged: (_, hasGesture) {
-              if (hasGesture && !_moved) setState(() => _moved = true);
+            onPositionChanged: (camera, hasGesture) {
+              if (hasGesture) widget.viewpoint.value = placeOf(camera);
             },
             interactionOptions: InteractionOptions(
               flags: widget.gestures.flags,
@@ -240,25 +265,40 @@ final class _TerrainMapState extends State<TerrainMap> {
               onToggleCompared: widget.onToggleCompared,
             ),
             _Footer(source: source),
-            if (_moved && !everything)
-              Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: AppButton(
-                    text: 'Ver tudo',
-                    height: 40,
-                    fontSize: 12,
-                    radius: 12,
-                    onPressed: _showAll,
-                  ),
-                ),
-              ),
+            if (!everything) _ShowAllButton(widget.viewpoint),
           ],
         ),
       ),
     );
   }
+}
+
+/// Volta a mostrar todos os pontos. Só aparece depois de mexer no mapa.
+final class _ShowAllButton extends StatelessWidget {
+  const _ShowAllButton(this.viewpoint);
+
+  final ValueNotifier<Viewpoint> viewpoint;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: viewpoint,
+    builder: (context, current, _) => switch (current) {
+      WholeField() => const SizedBox.shrink(),
+      ChosenPlace() => Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: AppButton(
+            text: 'Ver tudo',
+            height: 40,
+            fontSize: 12,
+            radius: 12,
+            onPressed: () => viewpoint.value = const WholeField(),
+          ),
+        ),
+      ),
+    },
+  );
 }
 
 /// Pinos sobre o mapa. Os muito próximos se afastam para poderem ser tocados,

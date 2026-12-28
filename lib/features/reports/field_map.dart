@@ -8,6 +8,7 @@ import '../../domain/survey.dart';
 import '../../state/settings.dart';
 import 'map_pin.dart';
 import 'map_selection.dart';
+import 'map_viewpoint.dart';
 import 'terrain_map.dart';
 
 /// Mapa da coleta, com os pontos sem GPS listados embaixo.
@@ -17,6 +18,7 @@ final class FieldMap extends StatefulWidget {
     required this.settings,
     required this.selection,
     required this.gestures,
+    required this.viewpoint,
     required this.onChanged,
     this.mapHeight,
     this.controller,
@@ -27,6 +29,7 @@ final class FieldMap extends StatefulWidget {
   final MapSettings settings;
   final MapSelection selection;
   final MapGestures gestures;
+  final ValueNotifier<Viewpoint> viewpoint;
   final ValueChanged<MapSelection> onChanged;
 
   /// Sem altura, o mapa ocupa o espaço que houver e só mostra os pontos com
@@ -91,6 +94,7 @@ final class _FieldMapState extends State<FieldMap> {
             ),
             gestures: widget.gestures,
             controller: widget.controller ?? _ownController,
+            viewpoint: widget.viewpoint,
             onSelect: _select,
             onToggleCompared: _toggleCompared,
           );
