@@ -8,6 +8,9 @@ const pages: readonly (readonly [Section, RegExp])[] = [
   ['Coletar', /#\/coletar$/],
 ];
 
+/** Largura do conteúdo, igual em todas as telas grandes. */
+const pageWidth = 800;
+
 const screens = [
   { name: 'celular pequeno', width: 360, height: 596, menu: 'embaixo' },
   { name: 'celular', width: 390, height: 844, menu: 'embaixo' },
@@ -56,7 +59,8 @@ test('ao girar o tablet, os talhões continuam em uma coluna', async ({ app, pag
       ];
       expect(second.y).toBeGreaterThan(first.y + first.height);
       expect(second.x).toBe(first.x);
-      expect(first.x + first.width).toBeGreaterThan(viewport.width - 40);
+      expect(first.width).toBe(Math.min(viewport.width - 40, pageWidth));
+      expect(second.width).toBe(first.width);
     }).toPass();
   }
 });
@@ -76,7 +80,7 @@ test('no computador, o botão principal fica embaixo da tela', async ({ app, pag
     await expect(async () => {
       const box = (await app.button(name).boundingBox())!;
       expect(box.y + box.height).toBeGreaterThan(viewport.height - 30);
-      expect(box.width).toBeGreaterThan(1600);
+      expect(box.width).toBe(pageWidth);
     }).toPass();
   }
 });

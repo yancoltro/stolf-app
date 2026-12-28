@@ -7,8 +7,28 @@ EdgeInsets pagePadding(BuildContext context) => isWide(context)
     ? const EdgeInsets.symmetric(horizontal: 28, vertical: 24)
     : const EdgeInsets.fromLTRB(20, 20, 20, 16);
 
-/// Tela rolável em uma coluna. Cada item ocupa a largura toda, e o [footer]
-/// fica preso embaixo.
+/// Largura do conteúdo, igual em todas as telas. O que sobra em telas grandes
+/// fica dividido entre os dois lados.
+const pageMaxWidth = 800.0;
+
+/// Centraliza o conteúdo de uma tela na largura comum a todas.
+final class PageWidth extends StatelessWidget {
+  const PageWidth({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: pageMaxWidth),
+      child: SizedBox(width: double.infinity, child: child),
+    ),
+  );
+}
+
+/// Tela rolável em uma coluna. Cada item ocupa a largura do conteúdo, e o
+/// [footer] fica preso embaixo.
 final class PageFrame extends StatelessWidget {
   const PageFrame({required this.children, this.footer, super.key});
 
@@ -24,15 +44,20 @@ final class PageFrame extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             padding: padding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: children,
+            child: PageWidth(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: children,
+              ),
             ),
           ),
         ),
         if (footer case final footer?)
-          Padding(padding: padding.copyWith(top: 0, bottom: 14), child: footer),
+          Padding(
+            padding: padding.copyWith(top: 0, bottom: 14),
+            child: PageWidth(child: footer),
+          ),
       ],
     );
   }
