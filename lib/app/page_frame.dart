@@ -1,50 +1,49 @@
 import 'package:flutter/widgets.dart';
 
-import '../design_system/tokens.dart';
+import '../design_system/page_layout.dart';
 
-/// Página rolável com largura máxima. Um [footer] fica preso embaixo.
-final class PageFrame extends StatelessWidget {
-  const PageFrame({
-    required this.children,
-    this.footer,
-    this.maxWidth = 640,
-    super.key,
-  });
+/// O que uma tela mostra. O [footer] fica preso embaixo.
+final class PageContent {
+  const PageContent({required this.children, this.footer});
 
   final List<Widget> children;
   final Widget? footer;
-  final double maxWidth;
+}
+
+/// Tela rolável, com a largura e as margens de todas as outras.
+final class PageFrame extends StatelessWidget {
+  const PageFrame({required this.builder, super.key});
+
+  final PageContent Function(PageLayout layout) builder;
 
   @override
   Widget build(BuildContext context) {
-    final side = isWide(context) ? 28.0 : 20.0;
-    Widget framed(Widget child) => Center(
-      heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: child,
-      ),
-    );
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(side, 20, side, 16),
-            child: framed(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
-                children: children,
+    final padding = pagePadding(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final content = builder(pageLayoutOf(context, constraints.maxWidth));
+        return Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: padding,
+                child: PageWidth(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: content.children,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-        if (footer case final footer?)
-          Padding(
-            padding: EdgeInsets.fromLTRB(side, 0, side, 14),
-            child: framed(SizedBox(width: double.infinity, child: footer)),
-          ),
-      ],
+            if (content.footer case final footer?)
+              Padding(
+                padding: padding.copyWith(top: 0, bottom: 14),
+                child: PageWidth(child: footer),
+              ),
+          ],
+        );
+      },
     );
   }
 }

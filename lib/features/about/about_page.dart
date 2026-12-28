@@ -4,6 +4,7 @@ import '../../app/app_info.dart';
 import '../../app/page_frame.dart';
 import '../../design_system/art/logo.dart';
 import '../../design_system/buttons.dart';
+import '../../design_system/page_layout.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
 import 'references.dart';
@@ -14,80 +15,118 @@ final class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-    children: [
-      const PageHeader(
-        title: 'Sobre',
-        subtitle: 'Versão, créditos e referências',
-        showLogo: false,
-      ),
-      const _Identity(),
-      _Section(
-        title: 'O projeto',
-        children: [
-          Text(
-            'Projeto acadêmico que oferece uma interface digital para o '
-            'penetrômetro de impacto modelo IAA/Planalsucar-Stolf. O método, o '
-            'aparelho e as fórmulas de cálculo são de Romualdo Stolf e '
-            'colaboradores. O app organiza a coleta, faz as contas e '
-            'apresenta os resultados.',
-            style: appText(14, height: 1.5),
-          ),
-        ],
-      ),
-      const _References(),
-      _Section(
-        title: 'Agradecimentos',
-        children: [
-          DashedBox(
-            color: const Color(0xFFC9D2C0),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                'Espaço para os seus agradecimentos: orientação, instituição, '
-                'laboratório, colegas que ajudaram na coleta de campo e o '
-                'autor do método.',
-                style: appText(13, height: 1.5, color: AppColors.textFaint),
-              ),
+    builder: (layout) => PageContent(
+      children: [
+        const PageHeader(
+          title: 'Sobre',
+          subtitle: 'Versão, créditos e referências',
+          showLogo: false,
+        ),
+        ...switch (layout) {
+          PageLayout.stacked => const [
+            _Identity(),
+            _Project(),
+            _References(),
+            _Acknowledgements(),
+            _Sponsors(),
+          ],
+          PageLayout.columns => const [
+            PageColumns(
+              first: [
+                _Identity(),
+                _Project(),
+                _Acknowledgements(),
+                _Sponsors(),
+              ],
+              second: [_References()],
             ),
-          ),
-        ],
+          ],
+        },
+        Text(
+          'StolfApp · projeto acadêmico · 2026',
+          textAlign: TextAlign.center,
+          style: appText(11, color: AppColors.textFaint),
+        ),
+      ],
+    ),
+  );
+}
+
+final class _Project extends StatelessWidget {
+  const _Project();
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'O projeto',
+    children: [
+      Text(
+        'Projeto acadêmico que oferece uma interface digital para o '
+        'penetrômetro de impacto modelo IAA/Planalsucar-Stolf. O método, o '
+        'aparelho e as fórmulas de cálculo são de Romualdo Stolf e '
+        'colaboradores. O app organiza a coleta, faz as contas e '
+        'apresenta os resultados.',
+        style: appText(14, height: 1.5),
       ),
-      _Section(
-        title: 'Patrocinadores e apoio',
+    ],
+  );
+}
+
+final class _Acknowledgements extends StatelessWidget {
+  const _Acknowledgements();
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'Agradecimentos',
+    children: [
+      DashedBox(
+        color: const Color(0xFFC9D2C0),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            'Espaço para os seus agradecimentos: orientação, instituição, '
+            'laboratório, colegas que ajudaram na coleta de campo e o '
+            'autor do método.',
+            style: appText(13, height: 1.5, color: AppColors.textFaint),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+final class _Sponsors extends StatelessWidget {
+  const _Sponsors();
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'Patrocinadores e apoio',
+    children: [
+      Row(
+        spacing: 8,
         children: [
-          Row(
-            spacing: 8,
-            children: [
-              for (var slot = 0; slot < 3; slot++)
-                Expanded(
-                  child: DashedBox(
-                    color: const Color(0xFFC9D2C0),
-                    child: SizedBox(
-                      height: 56,
-                      child: Center(
-                        child: Text(
-                          'Logo',
-                          style: appText(
-                            11,
-                            weight: FontWeight.w700,
-                            color: AppColors.textFaint,
-                          ),
-                        ),
+          for (var slot = 0; slot < 3; slot++)
+            Expanded(
+              child: DashedBox(
+                color: const Color(0xFFC9D2C0),
+                child: SizedBox(
+                  height: 56,
+                  child: Center(
+                    child: Text(
+                      'Logo',
+                      style: appText(
+                        11,
+                        weight: FontWeight.w700,
+                        color: AppColors.textFaint,
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
-          Text(
-            'Instituições de fomento, empresas parceiras ou laboratórios.',
-            style: appText(11, color: AppColors.textFaint),
-          ),
+              ),
+            ),
         ],
       ),
       Text(
-        'StolfApp · projeto acadêmico · 2026',
-        textAlign: TextAlign.center,
+        'Instituições de fomento, empresas parceiras ou laboratórios.',
         style: appText(11, color: AppColors.textFaint),
       ),
     ],

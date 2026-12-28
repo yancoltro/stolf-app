@@ -14,6 +14,7 @@ import '../../core/format.dart';
 import '../../core/local_date.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
+import '../../design_system/page_layout.dart';
 import '../../design_system/selection.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
@@ -141,46 +142,40 @@ final class _FieldReportPageState extends State<FieldReportPage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 720 && !isUpright(context);
         final available = constraints.maxHeight;
-        final stacked = _stackedLayout(constraints);
         return SingleChildScrollView(
-          padding: constraints.maxWidth >= 720
-              ? const EdgeInsets.all(24)
+          padding: constraints.maxWidth >= 600
+              ? pagePadding(context)
               : const EdgeInsets.fromLTRB(20, 14, 20, 16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
-                children: [
-                  header,
-                  dates,
-                  if (wide)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 24,
-                      children: [
-                        Expanded(
-                          child: mapSection(
-                            (available - 260).clamp(260, 520),
-                            MapGestures.draggable,
-                          ),
-                        ),
-                        Expanded(
-                          child: chart(
-                            ((available - 220) / 1.5).clamp(270, 440),
-                          ),
+          child: PageWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                header,
+                dates,
+                ...switch (pageLayoutOf(context, constraints.maxWidth)) {
+                  PageLayout.columns => [
+                    PageColumns(
+                      first: [
+                        mapSection(
+                          (available - 260).clamp(260, 520),
+                          MapGestures.draggable,
                         ),
                       ],
-                    )
-                  else ...[
-                    mapSection(stacked.map, stacked.gestures),
-                    chart(stacked.chart),
+                      second: [
+                        chart(((available - 220) / 1.5).clamp(270, 440)),
+                      ],
+                    ),
                   ],
-                ],
-              ),
+                  PageLayout.stacked => switch (_stackedLayout(constraints)) {
+                    final stacked => [
+                      mapSection(stacked.map, stacked.gestures),
+                      chart(stacked.chart),
+                    ],
+                  },
+                },
+              ],
             ),
           ),
         );

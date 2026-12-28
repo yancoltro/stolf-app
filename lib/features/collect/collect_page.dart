@@ -8,7 +8,9 @@ import '../../core/format.dart';
 import '../../core/local_date.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
+import '../../design_system/page_layout.dart';
 import '../../design_system/pressable.dart';
+import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
 import '../../domain/survey.dart';
 import '../../services/location_service.dart';
@@ -95,34 +97,41 @@ final class _CollectPageState extends State<CollectPage> {
           draft: draft,
           height: constraints.maxHeight >= _roomyHeight ? 200 : 168,
         );
-        return constraints.maxWidth >= 720 && !isUpright(context)
-            ? _WideLayout(
-                controls: [...controls, rod, register, actions],
-                profile: profile(_wideChartHeight(constraints)),
-              )
-            : Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: 12,
-                        children: [
-                          ...controls,
-                          rod,
-                          register,
-                          profile(_stackedChartHeight(constraints)),
-                        ],
-                      ),
-                    ),
+        return switch (pageLayoutOf(context, constraints.maxWidth)) {
+          PageLayout.columns => SingleChildScrollView(
+            padding: pagePadding(context),
+            child: PageWidth(
+              child: PageColumns(
+                firstWidth: 360,
+                first: [...controls, rod, register, actions],
+                second: [profile(_wideChartHeight(constraints))],
+              ),
+            ),
+          ),
+          PageLayout.stacked => Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      ...controls,
+                      rod,
+                      register,
+                      profile(_stackedChartHeight(constraints)),
+                    ],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    child: actions,
-                  ),
-                ],
-              );
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: actions,
+              ),
+            ],
+          ),
+        };
       },
     );
   }
@@ -149,38 +158,6 @@ final class _CollectPageState extends State<CollectPage> {
   }
 }
 
-final class _WideLayout extends StatelessWidget {
-  const _WideLayout({required this.controls, required this.profile});
-
-  final List<Widget> controls;
-  final Widget profile;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(24),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1080),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 24,
-          children: [
-            SizedBox(
-              width: 360,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
-                children: controls,
-              ),
-            ),
-            Expanded(child: profile),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 final class _Header extends StatelessWidget {
   const _Header({required this.number, required this.equipmentName});
 
@@ -204,15 +181,19 @@ final class _Header extends StatelessWidget {
               color: AppColors.textMuted,
             ),
           ),
-          Semantics(
-            header: true,
-            child: Text(
-              pointLabel(number),
-              style: appText(
-                34,
-                weight: FontWeight.w800,
-                spacing: -0.5,
-                height: 1,
+          Container(
+            constraints: const BoxConstraints(minHeight: pageTitleHeight),
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              header: true,
+              child: Text(
+                pointLabel(number),
+                style: appText(
+                  34,
+                  weight: FontWeight.w800,
+                  spacing: -0.5,
+                  height: 1,
+                ),
               ),
             ),
           ),

@@ -121,10 +121,8 @@ final class PageHeader extends StatelessWidget {
                 color: AppColors.textMuted,
               ),
             ),
-            // A mesma altura com ou sem o "i": os títulos ficam alinhados
-            // quando uma aba desliza ao lado da outra.
             ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 40),
+              constraints: const BoxConstraints(minHeight: pageTitleHeight),
               child: Row(
                 spacing: 2,
                 children: [
@@ -193,6 +191,10 @@ final class BackHeader extends StatelessWidget {
     ],
   );
 }
+
+/// Altura da linha do título, com ou sem botões ao lado: os títulos ficam
+/// alinhados ao trocar de aba.
+const pageTitleHeight = 40.0;
 
 final class PageTitle extends StatelessWidget {
   const PageTitle(this.text, {required this.size, super.key});
@@ -325,4 +327,47 @@ final class _DashedBorderPainter extends CustomPainter {
       old.color != color ||
       old.radius != radius ||
       old.strokeWidth != strokeWidth;
+}
+
+/// Cartão de uma tela que ainda não tem o que mostrar. O texto e os botões
+/// ficam no meio, sem esticar em telas largas.
+final class EmptyCard extends StatelessWidget {
+  const EmptyCard({
+    required this.title,
+    required this.message,
+    required this.actions,
+    super.key,
+  });
+
+  final String title;
+  final String message;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(20),
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: appText(18, weight: FontWeight.w800),
+            ),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: appText(14, color: AppColors.textMuted, height: 1.4),
+            ),
+            ...actions,
+          ],
+        ),
+      ),
+    ),
+  );
 }
