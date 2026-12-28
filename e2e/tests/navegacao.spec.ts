@@ -8,9 +8,6 @@ const pages: readonly (readonly [Section, RegExp])[] = [
   ['Coletar', /#\/coletar$/],
 ];
 
-/** Largura do conteúdo, igual em todas as telas grandes. */
-const pageWidth = 640;
-
 const screens = [
   { name: 'celular pequeno', width: 360, height: 596, menu: 'embaixo' },
   { name: 'celular', width: 390, height: 844, menu: 'embaixo' },
@@ -50,7 +47,10 @@ test('ao girar o tablet, os talhões continuam em uma coluna', async ({ app, pag
   const upright = { width: 800, height: 1148 };
   await app.open();
   await app.loadExamples();
-  for (const viewport of [upright, { width: upright.height, height: upright.width }]) {
+  for (const { pageWidth, ...viewport } of [
+    { ...upright, pageWidth: 760 },
+    { width: upright.height, height: upright.width, pageWidth: 640 },
+  ]) {
     await page.setViewportSize(viewport);
     await expect(async () => {
       const [first, second] = [
@@ -59,29 +59,33 @@ test('ao girar o tablet, os talhões continuam em uma coluna', async ({ app, pag
       ];
       expect(second.y).toBeGreaterThan(first.y + first.height);
       expect(second.x).toBe(first.x);
-      expect(first.width).toBe(Math.min(viewport.width - 40, pageWidth));
+      expect(first.width).toBe(pageWidth);
       expect(second.width).toBe(first.width);
     }).toPass();
   }
 });
 
-test('no computador, o botão principal fica embaixo da tela', async ({ app, page }) => {
-  const viewport = { width: 1920, height: 950 };
-  await page.setViewportSize(viewport);
+test('o botão principal fica embaixo, na largura de cada tela', async ({ app, page }) => {
   await app.open();
   await app.register(['6', '10']);
   await app.button('Concluir ponto').click();
   await app.button(/^Coletar P-02/).click();
-  for (const [section, name] of [
-    ['Equipamentos', /^Novo equipamento/],
-    ['Exportar', 'Exportar e compartilhar'],
-  ] as const) {
-    await app.section(section).click();
-    await expect(async () => {
-      const box = (await app.button(name).boundingBox())!;
-      expect(box.y + box.height).toBeGreaterThan(viewport.height - 30);
-      expect(box.width).toBe(pageWidth);
-    }).toPass();
+  for (const { pageWidth, ...viewport } of [
+    { width: 1920, height: 950, pageWidth: 800 },
+    { width: 1366, height: 650, pageWidth: 640 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const [section, name] of [
+      ['Equipamentos', /^Novo equipamento/],
+      ['Exportar', 'Exportar e compartilhar'],
+    ] as const) {
+      await app.section(section).click();
+      await expect(async () => {
+        const box = (await app.button(name).boundingBox())!;
+        expect(box.y + box.height).toBeGreaterThan(viewport.height - 30);
+        expect(box.width).toBe(pageWidth);
+      }).toPass();
+    }
   }
 });
 

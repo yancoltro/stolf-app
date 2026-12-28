@@ -13,12 +13,13 @@ import 'package:stolf_app/state/app_state.dart';
 import '../support/app.dart';
 import '../support/fixtures.dart';
 
-/// Telas com o menu ao lado, e a largura do menu.
+/// Telas com o menu ao lado, com a largura esperada do conteúdo.
 const _screens = {
-  'monitor grande': Size(2560, 1330),
-  'monitor comum': Size(1920, 950),
-  'notebook': Size(1366, 650),
-  'tablet deitado': Size(1148, 800),
+  'monitor grande': (size: Size(2560, 1330), width: 800.0),
+  'monitor comum': (size: Size(1920, 950), width: 800.0),
+  'notebook grande': (size: Size(1536, 730), width: 640.0),
+  'notebook': (size: Size(1366, 650), width: 640.0),
+  'tablet deitado': (size: Size(1148, 800), width: 640.0),
 };
 const _menuWidth = 216.0;
 
@@ -41,14 +42,43 @@ void main() {
     ExamplesLoaded(fields: examples.fields, points: examples.points),
   ]);
 
-  for (final MapEntry(key: name, value: size) in _screens.entries) {
+  test('a largura do conteúdo segue o tamanho da janela', () {
+    expect(pageMaxWidthFor(1600), 800);
+    expect(pageMaxWidthFor(1599), 640);
+    expect(pageMaxWidthFor(900), 640);
+    expect(pageMaxWidthFor(899), double.infinity);
+  });
+
+  for (final (name, size) in const [
+    ('tablet em pé', Size(800, 1148)),
+    ('celular', Size(390, 844)),
+  ]) {
+    testWidgets('no $name, o conteúdo ocupa a tela toda', (tester) async {
+      for (final (route, item) in [
+        (Routes.collect, labeled(RegExp('^Registrar'))),
+        (Routes.reports, labeled(RegExp('^Talhão 3 \\(exemplo\\)\\.'))),
+        (Routes.equipment, labeled('Novo equipamento, em breve')),
+        (Routes.export, labeled('Exportar e compartilhar')),
+        (Routes.about, find.byType(AppCard).first),
+      ]) {
+        await TestApp(state: populated())
+            .pump(tester, size: size, location: route);
+        final rect = tester.getRect(item);
+        expect(rect.left, 20, reason: route);
+        expect(rect.right, size.width - 20, reason: route);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
+  for (final MapEntry(key: name, value: (:size, :width)) in _screens.entries) {
     group(name, () {
       Future<void> open(WidgetTester tester, String location) =>
           TestApp(state: populated())
               .pump(tester, size: size, location: location);
 
       // A sobra é igual dos dois lados, entre o menu e a borda direita.
-      final side = (size.width - _menuWidth - pageMaxWidth) / 2;
+      final side = (size.width - _menuWidth - width) / 2;
       final left = _menuWidth + side;
       final right = size.width - side;
 

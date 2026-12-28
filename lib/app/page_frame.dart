@@ -7,11 +7,17 @@ EdgeInsets pagePadding(BuildContext context) => isWide(context)
     ? const EdgeInsets.symmetric(horizontal: 28, vertical: 24)
     : const EdgeInsets.fromLTRB(20, 20, 20, 16);
 
-/// Largura do conteúdo, igual em todas as telas. O que sobra em telas grandes
-/// fica dividido entre os dois lados.
-const pageMaxWidth = 640.0;
+/// Largura do conteúdo em uma janela com [screenWidth], igual em todas as telas
+/// do app: mais larga em monitores, menor em notebooks e tablets deitados. Em
+/// tablets em pé e celulares, o conteúdo ocupa a tela toda.
+double pageMaxWidthFor(double screenWidth) => switch (screenWidth) {
+  >= largeBreakpoint => 800,
+  >= wideBreakpoint => 640,
+  _ => double.infinity,
+};
 
-/// Centraliza o conteúdo de uma tela na largura comum a todas.
+/// Centraliza o conteúdo de uma tela na largura comum a todas. O que sobra
+/// fica dividido entre os dois lados.
 final class PageWidth extends StatelessWidget {
   const PageWidth({required this.child, super.key});
 
@@ -21,7 +27,9 @@ final class PageWidth extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     heightFactor: 1,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: pageMaxWidth),
+      constraints: BoxConstraints(
+        maxWidth: pageMaxWidthFor(MediaQuery.sizeOf(context).width),
+      ),
       child: SizedBox(width: double.infinity, child: child),
     ),
   );

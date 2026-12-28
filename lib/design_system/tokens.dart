@@ -82,5 +82,8 @@ TextStyle appText(
 /// Largura a partir da qual o app usa o menu lateral.
 const double wideBreakpoint = 900;
 
+/// Largura a partir da qual a tela é tratada como um monitor grande.
+const double largeBreakpoint = 1600;
+
 bool isWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= wideBreakpoint;
