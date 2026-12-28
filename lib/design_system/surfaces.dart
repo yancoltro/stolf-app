@@ -121,12 +121,17 @@ final class PageHeader extends StatelessWidget {
                 color: AppColors.textMuted,
               ),
             ),
-            Row(
-              spacing: 2,
-              children: [
-                Flexible(child: PageTitle(title, size: 28)),
-                ?info,
-              ],
+            // A mesma altura com ou sem o "i": os títulos ficam alinhados
+            // quando uma aba desliza ao lado da outra.
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Row(
+                spacing: 2,
+                children: [
+                  Flexible(child: PageTitle(title, size: 28)),
+                  ?info,
+                ],
+              ),
             ),
           ],
         ),
