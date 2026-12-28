@@ -148,15 +148,17 @@ final class _FieldReportPageState extends State<FieldReportPage> {
           padding: constraints.maxWidth >= 600
               ? pagePadding(context)
               : const EdgeInsets.fromLTRB(20, 14, 20, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              header,
-              dates,
-              mapSection(sizes.map, sizes.gestures),
-              chart(sizes.chart),
-            ],
+          child: PageWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                header,
+                dates,
+                mapSection(sizes.map, sizes.gestures),
+                chart(sizes.chart),
+              ],
+            ),
           ),
         );
       },

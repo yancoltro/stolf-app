@@ -105,21 +105,23 @@ final class _CollectPageState extends State<CollectPage> {
               child: SingleChildScrollView(
                 // No celular, a margem menor deixa o gráfico caber na tela.
                 padding: EdgeInsets.fromLTRB(side, wide ? 24 : 16, side, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 12,
-                  children: [
-                    ...controls,
-                    rod,
-                    register,
-                    profile(_chartHeight(constraints)),
-                  ],
+                child: PageWidth(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      ...controls,
+                      rod,
+                      register,
+                      profile(_chartHeight(constraints)),
+                    ],
+                  ),
                 ),
               ),
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(side, 4, side, 12),
-              child: actions,
+              child: PageWidth(child: actions),
             ),
           ],
         );
