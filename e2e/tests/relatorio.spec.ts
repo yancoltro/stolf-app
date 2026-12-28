@@ -6,7 +6,7 @@ import { expect, mapHosts, test, tileOf, tileRequests } from '../support/app.ts'
 // dois casos.
 test.use({ allowedHosts: mapHosts });
 
-test('explora os dados de exemplo e depois os remove', async ({ app }) => {
+test('explora os dados de exemplo e depois os remove', async ({ app, page }) => {
   await app.open();
   await app.loadExamples();
   await app.button(/^Talhão 3/).click();
@@ -16,6 +16,11 @@ test('explora os dados de exemplo e depois os remove', async ({ app }) => {
   await expect(app.text(/02 jun, /)).toBeVisible();
 
   await app.section('Relatórios').click();
+  await app.button('Sobre os talhões').click();
+  await expect(app.text(/são criados na tela de coleta/)).toBeVisible();
+  await page.mouse.click(195, 700);
+  await expect(app.text(/são criados na tela de coleta/)).toBeHidden();
+
   await app.button('Remover exemplos').click();
   await expect(app.text('Os relatórios aparecem aqui')).toBeVisible();
 });

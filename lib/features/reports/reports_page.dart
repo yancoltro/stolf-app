@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../core/format.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
+import '../../design_system/info_button.dart';
 import '../../design_system/pressable.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
@@ -33,6 +34,14 @@ final class ReportsPage extends StatelessWidget {
           subtitle:
               '${counted(summaries.length, 'talhão', 'talhões')} · '
               '${counted(pointCount, 'ponto', 'pontos')}',
+          info: const InfoButton(
+            label: 'Sobre os talhões',
+            title: 'Talhões',
+            paragraphs: [
+              'Os talhões são criados na tela de coleta.',
+              'Sem nome, o app numera sozinho: Talhão\u00A01, Talhão\u00A02…',
+            ],
+          ),
         ),
         Wrap(
           spacing: 10,
@@ -57,12 +66,6 @@ final class ReportsPage extends StatelessWidget {
               ],
             );
           },
-        ),
-        Text(
-          'Os talhões são criados na tela de coleta. Sem nome, o app numera '
-          'sozinho: Talhão 1, Talhão 2…',
-          textAlign: TextAlign.center,
-          style: appText(12, color: AppColors.textMuted),
         ),
         if (state.hasExamples)
           AppButton(
