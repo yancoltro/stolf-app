@@ -23,6 +23,7 @@ import '../collect/live_profile_card.dart' show describeLayers;
 import 'field_map.dart';
 import 'map_fullscreen.dart';
 import 'map_selection.dart';
+import 'map_viewpoint.dart';
 import 'soil_legend.dart';
 import 'terrain_map.dart';
 import 'report_settings_sheets.dart';
@@ -50,6 +51,36 @@ final class _FieldReportPageState extends State<FieldReportPage> {
     null => null,
     final id => SingleSelection(PointTarget(id)),
   };
+  final ValueNotifier<Viewpoint> _viewpoint = ValueNotifier(const WholeField());
+
+  @override
+  void dispose() {
+    _viewpoint.dispose();
+    super.dispose();
+  }
+
+  /// Outra coleta tem outros pontos: o mapa volta a mostrar todos.
+  void _onDate(LocalDate date) {
+    setState(() => _date = date);
+    _viewpoint.value = const WholeField();
+  }
+
+  /// O lugar ajustado na tela cheia continua à vista no relatório.
+  Future<void> _openMap(
+    Survey survey, {
+    required String title,
+    required MapSelection selection,
+  }) async {
+    final viewpoint = await showMapFullscreen(
+      context,
+      title: title,
+      survey: survey,
+      selection: selection,
+      viewpoint: _viewpoint.value,
+      onChanged: (selection) => setState(() => _selection = selection),
+    );
+    if (mounted) _viewpoint.value = viewpoint;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,16 +117,17 @@ final class _FieldReportPageState extends State<FieldReportPage> {
     final dates = _DateChips(
       dates: [for (final survey in surveys) survey.date],
       selected: survey.date,
-      onSelected: (date) => setState(() => _date = date),
+      onSelected: _onDate,
     );
     Widget mapSection(double height, MapGestures gestures) => _MapSection(
-      title: field.name,
       survey: survey,
       settings: map,
       selection: selection,
       height: height,
       gestures: gestures,
+      viewpoint: _viewpoint,
       onChanged: (selection) => setState(() => _selection = selection),
+      onOpen: () => _openMap(survey, title: field.name, selection: selection),
     );
     Widget chart(double height) => _ReportChartCard(
       survey: survey,
@@ -233,22 +265,24 @@ final class _DateChips extends StatelessWidget {
 
 final class _MapSection extends StatelessWidget {
   const _MapSection({
-    required this.title,
     required this.survey,
     required this.settings,
     required this.selection,
     required this.height,
     required this.gestures,
+    required this.viewpoint,
     required this.onChanged,
+    required this.onOpen,
   });
 
-  final String title;
   final Survey survey;
   final MapSettings settings;
   final MapSelection selection;
   final double height;
   final MapGestures gestures;
+  final ValueNotifier<Viewpoint> viewpoint;
   final ValueChanged<MapSelection> onChanged;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -274,13 +308,7 @@ final class _MapSection extends StatelessWidget {
             AppIconButton(
               icon: AppIcon.expand,
               label: 'Abrir mapa em tela cheia',
-              onPressed: () => showMapFullscreen(
-                context,
-                title: title,
-                survey: survey,
-                selection: selection,
-                onChanged: onChanged,
-              ),
+              onPressed: onOpen,
             ),
           AppIconButton(
             icon: AppIcon.settings,
@@ -295,6 +323,7 @@ final class _MapSection extends StatelessWidget {
         selection: selection,
         mapHeight: height,
         gestures: gestures,
+        viewpoint: viewpoint,
         onChanged: onChanged,
       ),
       if (settings.showLegend)

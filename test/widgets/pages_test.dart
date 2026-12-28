@@ -161,6 +161,104 @@ void main() {
       expect(app.mapTiles.openSessions, 1);
     });
 
+    group('mapa pequeno e tela cheia mostram o mesmo lugar:', () {
+      /// Posição de cada pino em relação ao centro do mapa que está na frente.
+      List<Offset> framing(WidgetTester tester) {
+        final map = find.byType(TerrainMap).last;
+        return [
+          for (final pin in const ['Ponto P-01', 'Ponto P-03', 'Ponto P-08'])
+            tester.getCenter(
+                  find.descendant(of: map, matching: labeled(RegExp('^$pin'))),
+                ) -
+                tester.getCenter(map),
+        ];
+      }
+
+      Matcher sameAs(List<Offset> framing) => pairwiseCompare<Offset, Offset>(
+        framing,
+        (expected, actual) => (expected - actual).distance < 1,
+        'a menos de 1 px de',
+      );
+
+      Future<void> press(WidgetTester tester, String label) async {
+        await tester.tap(labeled(label).last);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> drag(WidgetTester tester, Offset offset) async {
+        final map = tester.getRect(find.byType(TerrainMap).last);
+        await tester.dragFrom(map.topLeft + const Offset(20, 20), offset);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('o ajuste da tela cheia fica ao fechar', (tester) async {
+        await TestApp(state: withExamples())
+            .pump(tester, location: Routes.fieldReport(talhao3.id));
+        final whole = framing(tester);
+        await press(tester, 'Abrir mapa em tela cheia');
+        await drag(tester, const Offset(60, 45));
+        await press(tester, 'Aproximar');
+        final adjusted = framing(tester);
+        expect(adjusted, isNot(sameAs(whole)));
+        await press(tester, 'Fechar mapa');
+        expect(framing(tester), sameAs(adjusted));
+
+        await press(tester, 'Abrir mapa em tela cheia');
+        expect(framing(tester), sameAs(adjusted));
+        await press(tester, 'Fechar mapa');
+        await press(tester, 'Ver tudo');
+        expect(framing(tester), sameAs(whole));
+      });
+
+      testWidgets('a tela cheia abre no lugar ajustado no relatório', (
+        tester,
+      ) async {
+        await TestApp(
+          state: withExamples(),
+        ).pump(tester, size: desktop, location: Routes.fieldReport(talhao3.id));
+        await drag(tester, const Offset(90, 60));
+        final adjusted = framing(tester);
+        await press(tester, 'Abrir mapa em tela cheia');
+        expect(framing(tester), sameAs(adjusted));
+      });
+
+      testWidgets('abrir e fechar, ou voltar a Ver tudo, não muda nada', (
+        tester,
+      ) async {
+        await TestApp(state: withExamples())
+            .pump(tester, location: Routes.fieldReport(talhao3.id));
+        final whole = framing(tester);
+        await press(tester, 'Abrir mapa em tela cheia');
+        await press(tester, 'Fechar mapa');
+        expect(framing(tester), sameAs(whole));
+
+        await press(tester, 'Abrir mapa em tela cheia');
+        await press(tester, 'Aproximar');
+        await press(tester, 'Ver tudo');
+        await press(tester, 'Fechar mapa');
+        expect(framing(tester), sameAs(whole));
+        expect(labeled('Ver tudo'), findsNothing);
+      });
+
+      testWidgets('outra coleta volta a mostrar todos os pontos', (
+        tester,
+      ) async {
+        await TestApp(state: withExamples())
+            .pump(tester, location: Routes.fieldReport(talhao3.id));
+        await press(tester, 'Abrir mapa em tela cheia');
+        await press(tester, 'Aproximar');
+        await press(tester, 'Fechar mapa');
+        expect(labeled('Ver tudo'), findsOneWidget);
+        await press(tester, '02 jun 2026');
+        expect(labeled('Ver tudo'), findsNothing);
+        final map = tester.getRect(find.byType(TerrainMap));
+        for (final pin in find.byType(MapPin).evaluate()) {
+          final center = tester.getCenter(find.byWidget(pin.widget));
+          expect(map.deflate(13).contains(center), isTrue);
+        }
+      });
+    });
+
     testWidgets('no celular, arrastar sobre o mapa rola a página', (
       tester,
     ) async {

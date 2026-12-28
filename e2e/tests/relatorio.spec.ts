@@ -92,6 +92,50 @@ test('mapa em tela cheia com zoom, escolha e volta', async ({ app, page }) => {
   await expect(app.button(/^Ponto P-02/)).toBeVisible();
 });
 
+test('o ajuste do mapa em tela cheia continua no relatório', async ({ app, page }) => {
+  await app.open();
+  await app.loadExamples();
+  await app.button(/^Talhão 3/).click();
+  await app.button('Abrir mapa em tela cheia').click();
+  await expect(app.button('Fechar mapa')).toBeVisible();
+
+  // Onde cada pino está em relação ao centro do mapa.
+  const framing = async (): Promise<readonly number[]> => {
+    const map = (await page.getByRole('group', { name: /^Mapa do talhão/ }).boundingBox())!;
+    const boxes = await Promise.all(
+      [/^Média do talhão/, /^Ponto P-08/].map((name) => app.button(name).boundingBox()),
+    );
+    return boxes.flatMap((box) => [
+      box!.x - map.x - map.width / 2,
+      box!.y - map.y - map.height / 2,
+    ]);
+  };
+  const distanceTo = async (expected: readonly number[]): Promise<number> =>
+    Math.max(...(await framing()).map((value, index) => Math.abs(value - expected[index]!)));
+
+  const whole = await framing();
+  await page.mouse.move(120, 300);
+  await page.mouse.down();
+  await page.mouse.move(150, 325, { steps: 5 });
+  await page.waitForTimeout(400);
+  await page.mouse.move(165, 335, { steps: 5 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await expect.poll(() => distanceTo(whole)).toBeGreaterThan(20);
+  await app.button('Aproximar').click();
+  await expect(async () => {
+    const before = await framing();
+    await page.waitForTimeout(300);
+    expect(await distanceTo(before)).toBeLessThan(1);
+  }).toPass();
+  const adjusted = await framing();
+
+  await app.button('Fechar mapa').click();
+  await expect(app.button('Abrir mapa em tela cheia')).toBeVisible();
+  await expect.poll(() => distanceTo(adjusted)).toBeLessThan(2);
+  await expect(app.button('Ver tudo')).toBeVisible();
+});
+
 test('sem as imagens, o mapa avisa e os pontos continuam lá', async ({ app, context, page }) => {
   await app.open();
   await app.loadExamples();
