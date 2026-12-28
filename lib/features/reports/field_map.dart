@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/tab_pages.dart';
 import '../../design_system/overlays.dart';
 import '../../design_system/tokens.dart';
 import '../../domain/survey.dart';
@@ -104,7 +105,10 @@ final class _FieldMapState extends State<FieldMap> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
-        SizedBox(height: height, child: map),
+        SizedBox(
+          height: height,
+          child: TabSwipeBarrier(child: map),
+        ),
         if (unlocated.isNotEmpty)
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,

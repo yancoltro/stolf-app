@@ -22,6 +22,8 @@ enum AppIcon {
   expand('M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'),
   plus('M12 5v14M5 12h14'),
   minus('M5 12h14'),
+  edit('M4 20l1-4L16 5l3 3L8 19z M13.5 7.5l3 3'),
+  trash('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'),
   drive('M8 3h8l6 10-4 7H6l-4-7z M8 3l6 10H2M16 3l-6 10 4 7'),
   folder('M3 6h7l2 2h9v11H3z'),
   sheet(

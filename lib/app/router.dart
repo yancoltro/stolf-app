@@ -12,6 +12,7 @@ import '../features/splash/splash_page.dart';
 import 'app_shell.dart';
 import 'feature_flags.dart';
 import 'routes.dart';
+import 'tab_pages.dart';
 
 /// Rotas do app. [initialLocation] só é usada quando o endereço está vazio.
 GoRouter buildRouter({
@@ -31,7 +32,12 @@ GoRouter buildRouter({
         ),
       ),
     ),
-    StatefulShellRoute.indexedStack(
+    StatefulShellRoute(
+      navigatorContainerBuilder: (context, shell, children) => TabPages(
+        current: shell.currentIndex,
+        onSwiped: shell.goBranch,
+        children: children,
+      ),
       pageBuilder: (context, state, shell) => NoTransitionPage(
         key: state.pageKey,
         child: AppShell(shell: shell, location: state.uri.toString()),
@@ -43,6 +49,8 @@ GoRouter buildRouter({
 
 StatefulShellBranch _branchOf(AppTab tab, FeatureFlags flags) =>
     StatefulShellBranch(
+      // A aba vizinha precisa estar pronta para aparecer durante o arraste.
+      preload: true,
       routes: [
         switch (tab) {
           AppTab.collect => _page(Routes.collect, const CollectPage()),

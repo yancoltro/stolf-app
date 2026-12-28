@@ -68,6 +68,16 @@ void main() {
       expect(fieldNamed(fields, ' várzea NORTE ')?.id, 'a');
       expect(fieldNamed(fields, 'Várzea'), isNull);
     });
+
+    test('renomear recusa nome vazio ou de outro talhão', () {
+      final own = field('a', name: 'Várzea');
+      final example = field('c', name: 'Talhão 3 (exemplo)', isExample: true);
+      final fields = [own, field('b', name: 'Baixada'), example];
+      expect(renameProblem(fields, own, ' '), RenameProblem.blank);
+      expect(renameProblem(fields, own, 'baixada '), RenameProblem.taken);
+      expect(renameProblem(fields, own, 'VÁRZEA'), isNull);
+      expect(renameProblem(fields, example, 'Baixada'), isNull);
+    });
   });
 
   group('dados de exemplo', () {

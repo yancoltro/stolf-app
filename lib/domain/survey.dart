@@ -30,6 +30,9 @@ final class Field {
 
   /// Dados de demonstração, que podem ser removidos de uma vez.
   final bool isExample;
+
+  Field renamed(String name) =>
+      Field(id: id, name: name, createdAt: createdAt, isExample: isExample);
 }
 
 /// Ponto concluído.
@@ -120,6 +123,20 @@ String automaticFieldName(List<Field> fields) {
 Field? fieldNamed(List<Field> fields, String name) {
   final wanted = name.trim().toLowerCase();
   return fields.where((f) => f.name.toLowerCase() == wanted).firstOrNull;
+}
+
+/// Motivo para um talhão não poder receber um nome.
+enum RenameProblem { blank, taken }
+
+/// O que impede [field] de se chamar [name], ou `null` se ele pode. Exemplos e
+/// talhões do usuário não disputam nomes entre si.
+RenameProblem? renameProblem(List<Field> fields, Field field, String name) {
+  if (name.trim().isEmpty) return RenameProblem.blank;
+  final others = [
+    for (final other in fields)
+      if (other.id != field.id && other.isExample == field.isExample) other,
+  ];
+  return fieldNamed(others, name) == null ? null : RenameProblem.taken;
 }
 
 /// Quantos pontos há em cada classe, pelo pico do perfil.

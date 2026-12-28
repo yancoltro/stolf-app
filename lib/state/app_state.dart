@@ -98,9 +98,13 @@ final class AppState {
   );
 }
 
+/// Talhão com que o app começa, para sempre haver onde coletar.
+Field firstField({required String id, required DateTime createdAt}) =>
+    Field(id: id, name: 'Talhão 1', createdAt: createdAt);
+
 /// Primeiro uso: um talhão com nome automático, pronto para coletar.
 AppState firstRunState({required String fieldId, required DateTime now}) =>
     AppState(
-      fields: [Field(id: fieldId, name: 'Talhão 1', createdAt: now)],
+      fields: [firstField(id: fieldId, createdAt: now)],
       currentFieldId: fieldId,
     );

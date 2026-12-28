@@ -38,9 +38,21 @@ final class AppShell extends StatefulWidget {
 }
 
 final class _AppShellState extends State<AppShell> {
+  /// Aba marcada no menu. Durante um arraste, é a que ocupa mais a tela.
+  late int _marked = widget.shell.currentIndex;
+
+  bool _onSwipe(ScrollUpdateNotification notification) {
+    if (notification.metrics case PageMetrics(:final page?)) {
+      final index = page.round();
+      if (index != _marked) setState(() => _marked = index);
+    }
+    return false;
+  }
+
   @override
   void didUpdateWidget(AppShell old) {
     super.didUpdateWidget(old);
+    _marked = widget.shell.currentIndex;
     if (old.location == widget.location) return;
     // O botão Voltar do navegador troca a tela por baixo de uma folha aberta.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -61,11 +73,17 @@ final class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final current = AppTab.values[widget.shell.currentIndex];
+    final marked = AppTab.values[_marked];
     final wide = isWide(context);
     final body = Column(
       children: [
         const StorageBanner(),
-        Expanded(child: widget.shell),
+        Expanded(
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: _onSwipe,
+            child: widget.shell,
+          ),
+        ),
       ],
     );
     return AppSurface(
@@ -76,7 +94,7 @@ final class _AppShellState extends State<AppShell> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _SideMenu(current: current, onOpen: _open),
+                      _SideMenu(current: marked, onOpen: _open),
                       Expanded(child: body),
                     ],
                   ),
@@ -84,7 +102,7 @@ final class _AppShellState extends State<AppShell> {
               : Column(
                   children: [
                     Expanded(child: SafeArea(bottom: false, child: body)),
-                    _BottomMenu(current: current, onOpen: _open),
+                    _BottomMenu(current: marked, onOpen: _open),
                   ],
                 ),
           if (current == AppTab.collect)

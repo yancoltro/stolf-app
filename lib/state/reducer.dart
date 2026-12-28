@@ -58,6 +58,8 @@ AppState reduce(AppState state, AppEvent event) => switch (event) {
         ? state.copyWith(currentFieldId: fieldId)
         : state,
   final FieldCreated created => _createField(state, created),
+  final FieldRenamed renamed => _renameField(state, renamed),
+  final FieldDeleted deleted => _deleteField(state, deleted),
   EquipmentSelected(:final equipmentId) =>
     state.equipments.any((equipment) => equipment.id == equipmentId)
         ? state.copyWith(activeEquipmentId: equipmentId)
@@ -147,24 +149,56 @@ AppState _createField(AppState state, FieldCreated event) {
   );
 }
 
+AppState _renameField(AppState state, FieldRenamed event) {
+  final field = state.fields.where((f) => f.id == event.fieldId).firstOrNull;
+  if (field == null || renameProblem(state.fields, field, event.name) != null) {
+    return state;
+  }
+  final renamed = field.renamed(event.name.trim());
+  return state.copyWith(
+    fields: [for (final f in state.fields) f.id == field.id ? renamed : f],
+  );
+}
+
+AppState _deleteField(AppState state, FieldDeleted event) {
+  final kept = state.fields.where((f) => f.id != event.fieldId).toList();
+  if (kept.length == state.fields.length) return state;
+  return _keepOnly(state, [
+    ...kept,
+    if (kept.every((field) => field.isExample))
+      firstField(id: event.replacementId, createdAt: event.deletedAt),
+  ]);
+}
+
 AppState _removeExamples(AppState state) {
   final kept = state.fields.where((field) => !field.isExample).toList();
-  if (kept.isEmpty || kept.length == state.fields.length) return state;
-  final keptIds = {for (final field in kept) field.id};
+  return kept.isEmpty || kept.length == state.fields.length
+      ? state
+      : _keepOnly(state, kept);
+}
+
+/// Fica só com [fields] e os pontos deles. Se o talhão da coleta sair, o ponto
+/// em andamento sai junto, e a coleta passa ao talhão mais novo do usuário.
+AppState _keepOnly(AppState state, List<Field> fields) {
+  final keptIds = {for (final field in fields) field.id};
   final points = [
     for (final point in state.points)
       if (keptIds.contains(point.fieldId)) point,
   ];
-  final stage = state.stage;
-  final lostSavedPoint =
-      stage is PointSaved && !points.any((p) => p.id == stage.pointId);
+  final keepsCurrent = keptIds.contains(state.currentField.id);
   return state.copyWith(
-    fields: kept,
+    fields: fields,
     points: points,
-    currentFieldId: keptIds.contains(state.currentFieldId)
-        ? state.currentFieldId
-        : kept.last.id,
-    stage: lostSavedPoint ? const Collecting() : stage,
+    currentFieldId: keepsCurrent
+        ? state.currentField.id
+        : fields.lastWhere((field) => !field.isExample).id,
+    stage: switch (state.stage) {
+      final Collecting draft => keepsCurrent ? draft : const Collecting(),
+      final PointSaved saved =>
+        points.any((point) => point.id == saved.pointId)
+            ? saved
+            : const Collecting(),
+    },
   );
 }
 

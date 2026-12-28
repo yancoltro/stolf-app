@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/tab_pages.dart';
 import '../../core/format.dart';
 import '../../design_system/art/dash_path.dart';
 import '../../design_system/art/icons.dart';
@@ -25,12 +26,14 @@ final class RodCard extends StatelessWidget {
     child: Row(
       spacing: 14,
       children: [
-        RodRuler(
-          depthCm: draft.depthCm,
-          lastDepthCm: draft.last?.depthCm,
-          height: height,
-          onChanged: (depth) => context.dispatch(RodMoved(depth)),
-          onNudged: (delta) => context.dispatch(RodNudged(delta)),
+        TabSwipeBarrier(
+          child: RodRuler(
+            depthCm: draft.depthCm,
+            lastDepthCm: draft.last?.depthCm,
+            height: height,
+            onChanged: (depth) => context.dispatch(RodMoved(depth)),
+            onNudged: (delta) => context.dispatch(RodNudged(delta)),
+          ),
         ),
         Expanded(
           child: SizedBox(
