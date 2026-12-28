@@ -8,7 +8,6 @@ import '../../core/format.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/info_button.dart';
-import '../../design_system/page_layout.dart';
 import '../../design_system/selection.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
@@ -24,60 +23,47 @@ final class EquipmentPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.appState;
     final canAdd = context.services.flags.customEquipment;
-    final header = PageHeader(
-      title: 'Equipamentos',
-      subtitle: canAdd
-          ? 'Toque para usar na coleta'
-          : 'Aparelho usado na coleta',
-      info: InfoButton(
-        label: 'Sobre os equipamentos',
-        title: 'Equipamentos',
-        paragraphs: canAdd
-            ? const [
-                'O equipamento marcado é usado nas próximas coletas.',
-                'A fórmula de cada um é calculada a partir das medidas '
-                    'cadastradas.',
-              ]
-            : const [
-                'Todas as coletas usam o Stolf padrão.',
-                'Em breve, você poderá cadastrar outros aparelhos, '
-                    'inclusive caseiros, e o app calculará a fórmula pelas '
-                    'medidas de cada um.',
-              ],
-      ),
-    );
-    final cards = [
-      for (final equipment in state.equipments)
-        _EquipmentCard(
-          equipment: equipment,
-          active: equipment.id == state.activeEquipment.id,
-        ),
-    ];
-    Widget add({required double height}) => canAdd
-        ? AppButton(
-            text: 'Novo equipamento',
-            icon: AppIcon.plus,
-            iconColor: AppColors.brotoLight,
-            height: height,
-            radius: 18,
-            fontSize: 16,
-            onPressed: () => context.go(Routes.newEquipment),
-          )
-        : _ComingSoonButton(height: height);
     return PageFrame(
-      builder: (layout) => switch (layout) {
-        PageLayout.stacked => PageContent(
-          footer: add(height: 56),
-          children: [header, ...cards],
+      footer: canAdd
+          ? AppButton(
+              text: 'Novo equipamento',
+              icon: AppIcon.plus,
+              iconColor: AppColors.brotoLight,
+              height: 56,
+              radius: 18,
+              fontSize: 16,
+              onPressed: () => context.go(Routes.newEquipment),
+            )
+          : const _ComingSoonButton(),
+      children: [
+        PageHeader(
+          title: 'Equipamentos',
+          subtitle: canAdd
+              ? 'Toque para usar na coleta'
+              : 'Aparelho usado na coleta',
+          info: InfoButton(
+            label: 'Sobre os equipamentos',
+            title: 'Equipamentos',
+            paragraphs: canAdd
+                ? const [
+                    'O equipamento marcado é usado nas próximas coletas.',
+                    'A fórmula de cada um é calculada a partir das medidas '
+                        'cadastradas.',
+                  ]
+                : const [
+                    'Todas as coletas usam o Stolf padrão.',
+                    'Em breve, você poderá cadastrar outros aparelhos, '
+                        'inclusive caseiros, e o app calculará a fórmula pelas '
+                        'medidas de cada um.',
+                  ],
+          ),
         ),
-        PageLayout.columns => PageContent(
-          children: [
-            header,
-            // Da altura do cartão ao lado.
-            CardGrid(layout: layout, children: [...cards, add(height: 60)]),
-          ],
-        ),
-      },
+        for (final equipment in state.equipments)
+          _EquipmentCard(
+            equipment: equipment,
+            active: equipment.id == state.activeEquipment.id,
+          ),
+      ],
     );
   }
 }
@@ -152,9 +138,7 @@ final class _EquipmentCard extends StatelessWidget {
 }
 
 final class _ComingSoonButton extends StatelessWidget {
-  const _ComingSoonButton({required this.height});
-
-  final double height;
+  const _ComingSoonButton();
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -165,7 +149,7 @@ final class _ComingSoonButton extends StatelessWidget {
     child: DashedBox(
       radius: 18,
       child: SizedBox(
-        height: height,
+        height: 56,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: 10,

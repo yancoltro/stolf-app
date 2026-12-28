@@ -329,8 +329,7 @@ final class _DashedBorderPainter extends CustomPainter {
       old.strokeWidth != strokeWidth;
 }
 
-/// Cartão de uma tela que ainda não tem o que mostrar. O texto e os botões
-/// ficam no meio, sem esticar em telas largas.
+/// Cartão de uma tela que ainda não tem o que mostrar.
 final class EmptyCard extends StatelessWidget {
   const EmptyCard({
     required this.title,
@@ -346,28 +345,22 @@ final class EmptyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
     padding: const EdgeInsets.all(20),
-    child: Center(
-      heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: appText(18, weight: FontWeight.w800),
-            ),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: appText(14, color: AppColors.textMuted, height: 1.4),
-            ),
-            ...actions,
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: appText(18, weight: FontWeight.w800),
         ),
-      ),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: appText(14, color: AppColors.textMuted, height: 1.4),
+        ),
+        ...actions,
+      ],
     ),
   );
 }

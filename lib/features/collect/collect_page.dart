@@ -3,12 +3,12 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/page_frame.dart';
 import '../../app/routes.dart';
 import '../../core/format.dart';
 import '../../core/local_date.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
-import '../../design_system/page_layout.dart';
 import '../../design_system/pressable.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
@@ -97,55 +97,42 @@ final class _CollectPageState extends State<CollectPage> {
           draft: draft,
           height: constraints.maxHeight >= _roomyHeight ? 200 : 168,
         );
-        return switch (pageLayoutOf(context, constraints.maxWidth)) {
-          PageLayout.columns => SingleChildScrollView(
-            padding: pagePadding(context),
-            child: PageWidth(
-              child: PageColumns(
-                firstWidth: 360,
-                first: [...controls, rod, register, actions],
-                second: [profile(_wideChartHeight(constraints))],
-              ),
-            ),
-          ),
-          PageLayout.stacked => Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 12,
-                    children: [
-                      ...controls,
-                      rod,
-                      register,
-                      profile(_stackedChartHeight(constraints)),
-                    ],
-                  ),
+        final wide = isWide(context);
+        final side = pagePadding(context).left;
+        return Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                // No celular, a margem menor deixa o gráfico caber na tela.
+                padding: EdgeInsets.fromLTRB(side, wide ? 24 : 16, side, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    ...controls,
+                    rod,
+                    register,
+                    profile(_chartHeight(constraints)),
+                  ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: actions,
-              ),
-            ],
-          ),
-        };
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(side, 4, side, 12),
+              child: actions,
+            ),
+          ],
+        );
       },
     );
   }
 
-  /// No celular, o gráfico tem a altura do design. No tablet em pé, ele ocupa
+  /// No celular, o gráfico tem a altura do design. Em telas maiores, ele ocupa
   /// o que sobra debaixo dos controles.
-  static double _stackedChartHeight(BoxConstraints constraints) =>
+  static double _chartHeight(BoxConstraints constraints) =>
       constraints.maxWidth >= 600
-      ? ((constraints.maxHeight - 610) / 1.5).clamp(162, 500)
+      ? ((constraints.maxHeight - 620) / 1.5).clamp(162, 500)
       : 162;
-
-  /// O gráfico ocupa a altura disponível ao lado dos controles.
-  static double _wideChartHeight(BoxConstraints constraints) =>
-      ((constraints.maxHeight - 120) / 1.5).clamp(200, 460);
 
   static (Collecting, int) _savedDraft(AppState state, String pointId) {
     final point = state.points.where((p) => p.id == pointId).firstOrNull;

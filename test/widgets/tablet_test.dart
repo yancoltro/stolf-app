@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stolf_app/app/routes.dart';
@@ -83,6 +84,37 @@ void main() {
     expect(hidden, greaterThan(0));
   });
 
+  for (final (platform, scrolls) in const [
+    (TargetPlatform.android, true),
+    (TargetPlatform.windows, false),
+  ]) {
+    testWidgets(
+      'em tela baixa, arrastar sobre o mapa '
+      '${scrolls ? 'rola a página no tablet' : 'move o mapa no computador'}',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        try {
+          final (:map, chart: _, :hidden) = await report(
+            tester,
+            const Size(1148, 700),
+          );
+          expect(hidden, greaterThan(0));
+          await tester.dragFrom(
+            map.topLeft + const Offset(80, 200),
+            const Offset(0, -120),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(find.byType(FieldMap)).top,
+            scrolls ? lessThan(map.top - 50) : map.top,
+          );
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+    );
+  }
+
   for (final MapEntry(key: name, value: size) in _upright.entries) {
     group('$name em pé', () {
       testWidgets('a coleta fica em uma coluna e cabe sem rolar', (
@@ -114,26 +146,6 @@ void main() {
         // Os dois usam a altura que sobra.
         expect(chart.height, greaterThan(map.height));
         expect(map.height, greaterThan(size.height * 0.25));
-      });
-
-      testWidgets('deitado, o relatório do talhão tem duas colunas', (
-        tester,
-      ) async {
-        final (:map, :chart, hidden: _) = await report(tester, size.flipped);
-        expect(chart.left, greaterThan(map.right));
-      });
-
-      testWidgets('deitado, as duas telas ficam em duas colunas', (
-        tester,
-      ) async {
-        final [first, second] = await fieldCards(tester, size.flipped);
-        expect(second.top, first.top);
-        expect(second.left, greaterThan(first.right));
-        await tester.pumpWidget(const SizedBox());
-
-        await TestApp().pump(tester, size: size.flipped);
-        final profile = tester.getRect(find.byType(LiveProfileCard));
-        expect(profile.left, greaterThan(tester.getRect(register()).right));
       });
     });
   }
