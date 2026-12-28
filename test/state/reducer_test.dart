@@ -15,10 +15,11 @@ void main() {
   PointFinished finishing(String id, {GeoPoint? location}) =>
       PointFinished(pointId: id, finishedAt: december14, location: location);
 
-  AppState afterSample() => reduceAll(initialState(), [
-    ...registering(sampleDepths),
-    finishing('p1'),
-  ]);
+  AppState creating(AppState state, String name, {String id = 'novo'}) =>
+      reduce(
+        state,
+        FieldCreated(fieldId: id, name: name, createdAt: december14),
+      );
 
   group('leituras', () {
     test('a primeira é o golpe 0 e as seguintes contam os golpes', () {
@@ -133,12 +134,6 @@ void main() {
   });
 
   group('talhões', () {
-    AppState creating(AppState state, String name, {String id = 'novo'}) =>
-        reduce(
-          state,
-          FieldCreated(fieldId: id, name: name, createdAt: december14),
-        );
-
     test('sem nome, o app numera', () {
       final state = creating(initialState(), '   ');
       expect(state.currentField.name, 'Talhão 2');
@@ -163,6 +158,73 @@ void main() {
     test('talhão inexistente é ignorado', () {
       final state = initialState();
       expect(reduce(state, const FieldSelected('nada')), same(state));
+    });
+  });
+
+  group('editar e excluir talhões', () {
+    FieldDeleted deleting(String id) =>
+        FieldDeleted(fieldId: id, replacementId: 'novo', deletedAt: december14);
+
+    test('renomear muda só o nome, sem espaços nas pontas', () {
+      final before = afterSample();
+      final after = reduce(
+        before,
+        const FieldRenamed(fieldId: 'talhao-1', name: ' Várzea '),
+      );
+      expect(after.fields.single.name, 'Várzea');
+      expect(after.fields.single.createdAt, before.fields.single.createdAt);
+      expect(after.points, same(before.points));
+    });
+
+    test('nome vazio, repetido ou de talhão inexistente é ignorado', () {
+      final state = creating(initialState(), 'Várzea');
+      for (final (id, name) in const [
+        ('talhao-1', ' '),
+        ('talhao-1', 'várzea'),
+        ('nada', 'Baixada'),
+      ]) {
+        expect(reduce(state, FieldRenamed(fieldId: id, name: name)), state);
+      }
+    });
+
+    test('excluir leva os pontos e o ponto em andamento', () {
+      final state = reduceAll(creating(afterSample(), 'Várzea', id: 'v'), [
+        const NextPointStarted(),
+        const FieldSelected('talhao-1'),
+        ...registering([6, 10]),
+      ]);
+      final after = reduce(state, deleting('talhao-1'));
+      expect(after.fields.single.id, 'v');
+      expect(after.points, isEmpty);
+      expect(after.currentFieldId, 'v');
+      expect(draftOf(after).readings, isEmpty);
+    });
+
+    test('excluir outro talhão não mexe no ponto em andamento', () {
+      final state = reduceAll(creating(afterSample(), 'Várzea', id: 'v'), [
+        const NextPointStarted(),
+        ...registering([6, 10]),
+      ]);
+      final after = reduce(state, deleting('talhao-1'));
+      expect(after.currentFieldId, 'v');
+      expect(draftOf(after).readings, hasLength(2));
+    });
+
+    test('excluir o único talhão deixa um novo no lugar', () {
+      final examples = exampleData();
+      final after = reduceAll(afterSample(), [
+        ExamplesLoaded(fields: examples.fields, points: examples.points),
+        deleting('talhao-1'),
+      ]);
+      expect(after.currentField.id, 'novo');
+      expect(after.currentField.name, 'Talhão 1');
+      expect(after.stage, isA<Collecting>());
+      expect(after.points, hasLength(examples.points.length));
+    });
+
+    test('excluir um talhão que não existe é ignorado', () {
+      final state = afterSample();
+      expect(reduce(state, deleting('nada')), same(state));
     });
   });
 

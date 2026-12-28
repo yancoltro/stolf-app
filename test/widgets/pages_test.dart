@@ -12,6 +12,7 @@ import 'package:stolf_app/app/app_info.dart';
 import 'package:stolf_app/app/feature_flags.dart';
 import 'package:stolf_app/app/routes.dart';
 import 'package:stolf_app/domain/equipment.dart';
+import 'package:stolf_app/design_system/surfaces.dart';
 import 'package:stolf_app/domain/examples.dart';
 import 'package:stolf_app/state/app_event.dart';
 import 'package:stolf_app/state/app_state.dart';
@@ -77,6 +78,27 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(explanation, findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a legenda mostra as faixas em MPa, no centro', (tester) async {
+      for (final size in const [smallPhone, phone, desktop]) {
+        await TestApp(state: withExamples())
+            .pump(tester, size: size, location: Routes.reports);
+        final first = tester.getRect(find.text('<1 MPa'));
+        final last = tester.getRect(find.text('>4 MPa'));
+        final card = tester.getRect(labeled(RegExp('^Talhão 3')));
+        expect(first.top, last.top);
+        for (final range in ['1–2 MPa', '2–4 MPa']) {
+          expect(find.text(range), findsOneWidget);
+        }
+        final names = tester
+            .getRect(find.text('Baixa'))
+            .expandToInclude(tester.getRect(find.text('Muito alta')));
+        final page = tester.getRect(find.byType(PageHeader));
+        expect(names.center.dx, closeTo(page.center.dx, 12));
+        expect(names.left, greaterThanOrEqualTo(card.left));
         await tester.pumpWidget(const SizedBox());
       }
     });

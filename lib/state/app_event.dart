@@ -79,6 +79,28 @@ final class FieldCreated extends AppEvent {
   final DateTime createdAt;
 }
 
+/// Troca o nome de um talhão. Um nome vazio ou repetido é ignorado.
+final class FieldRenamed extends AppEvent {
+  const FieldRenamed({required this.fieldId, required this.name});
+
+  final String fieldId;
+  final String name;
+}
+
+/// Apaga um talhão e os seus pontos. Se ele for o único do usuário, um novo
+/// entra no lugar, como no primeiro uso.
+final class FieldDeleted extends AppEvent {
+  const FieldDeleted({
+    required this.fieldId,
+    required this.replacementId,
+    required this.deletedAt,
+  });
+
+  final String fieldId;
+  final String replacementId;
+  final DateTime deletedAt;
+}
+
 // Equipamentos
 
 final class EquipmentSelected extends AppEvent {

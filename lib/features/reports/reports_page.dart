@@ -4,17 +4,21 @@ import 'package:go_router/go_router.dart';
 import '../../app/app_scope.dart';
 import '../../app/page_frame.dart';
 import '../../app/routes.dart';
+import '../../app/tab_pages.dart';
 import '../../core/format.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/info_button.dart';
 import '../../design_system/pressable.dart';
 import '../../design_system/surfaces.dart';
+import '../../design_system/swipe_actions.dart';
 import '../../design_system/tokens.dart';
 import '../../domain/examples.dart';
 import '../../domain/soil_class.dart';
 import '../../domain/survey.dart';
 import '../../state/app_event.dart';
+import 'field_actions.dart';
+import 'soil_legend.dart';
 
 /// Lista de talhões com o resumo da coleta mais recente.
 final class ReportsPage extends StatelessWidget {
@@ -40,17 +44,12 @@ final class ReportsPage extends StatelessWidget {
             paragraphs: [
               'Os talhões são criados na tela de coleta.',
               'Sem nome, o app numera sozinho: Talhão\u00A01, Talhão\u00A02…',
+              'Deslize um talhão para a direita para editar o nome, ou para a '
+                  'esquerda para excluir.',
             ],
           ),
         ),
-        Wrap(
-          spacing: 10,
-          runSpacing: 4,
-          children: [
-            for (final soilClass in SoilClass.values)
-              ColorKey(color: soilClass.color, label: soilClass.label),
-          ],
-        ),
+        const SoilClassKey(),
         LayoutBuilder(
           builder: (context, constraints) {
             const gap = 12.0;
@@ -62,7 +61,11 @@ final class ReportsPage extends StatelessWidget {
               runSpacing: gap,
               children: [
                 for (final summary in summaries)
-                  SizedBox(width: width, child: _FieldCard(summary)),
+                  SizedBox(
+                    key: ValueKey(summary.field.id),
+                    width: width,
+                    child: _SwipeableField(summary),
+                  ),
               ],
             );
           },
@@ -78,6 +81,36 @@ final class ReportsPage extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Deslizar para a direita edita, e para a esquerda exclui. O arraste que
+/// começa aqui é do talhão, e não da troca de abas.
+final class _SwipeableField extends StatelessWidget {
+  const _SwipeableField(this.summary);
+
+  final FieldSummary summary;
+
+  @override
+  Widget build(BuildContext context) => TabSwipeBarrier(
+    child: SwipeActions(
+      radius: 18,
+      onRight: SwipeAction(
+        text: 'Editar',
+        label: 'Editar ${summary.field.name}',
+        icon: AppIcon.edit,
+        color: AppColors.folha,
+        onTriggered: () => showRenameField(context, summary.field),
+      ),
+      onLeft: SwipeAction(
+        text: 'Excluir',
+        label: 'Excluir ${summary.field.name}',
+        icon: AppIcon.trash,
+        color: AppColors.warning,
+        onTriggered: () => showDeleteField(context, summary),
+      ),
+      child: _FieldCard(summary),
+    ),
+  );
 }
 
 final class _FieldCard extends StatelessWidget {

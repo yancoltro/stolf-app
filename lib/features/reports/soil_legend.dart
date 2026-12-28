@@ -27,3 +27,34 @@ final class SoilLegend extends StatelessWidget {
     ],
   );
 }
+
+/// Legenda completa da lista de talhões: o nome de cada classe e, embaixo, a
+/// sua faixa em MPa. Encolhe para caber em uma linha no celular.
+final class SoilClassKey extends StatelessWidget {
+  const SoilClassKey({super.key});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        spacing: 16,
+        children: [
+          for (final soilClass in SoilClass.values)
+            MergeSemantics(
+              child: Column(
+                spacing: 1,
+                children: [
+                  ColorKey(color: soilClass.color, label: soilClass.label),
+                  Text(
+                    '${soilClass.shortRange} MPa',
+                    style: appText(11, color: AppColors.textMuted),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}

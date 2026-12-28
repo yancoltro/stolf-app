@@ -89,3 +89,9 @@ AppState reduceAll(AppState state, Iterable<AppEvent> events) =>
 Iterable<AppEvent> registering(List<double> depths) => [
   for (final depth in depths) ...[DepthTyped(depth), const ReadingRegistered()],
 ];
+
+/// Um ponto concluído no talhão inicial.
+AppState afterSample() => reduceAll(initialState(), [
+  ...registering(sampleDepths),
+  PointFinished(pointId: 'p1', finishedAt: december14),
+]);

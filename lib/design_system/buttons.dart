@@ -5,7 +5,7 @@ import 'pressable.dart';
 import 'tokens.dart';
 
 /// Aparência de um botão.
-enum ButtonTone { dark, bright, outline, ghost }
+enum ButtonTone { dark, bright, outline, ghost, danger }
 
 extension _ToneStyle on ButtonTone {
   Color get background => switch (this) {
@@ -13,17 +13,21 @@ extension _ToneStyle on ButtonTone {
     ButtonTone.bright => AppColors.broto,
     ButtonTone.outline => AppColors.surface,
     ButtonTone.ghost => const Color(0x00000000),
+    ButtonTone.danger => AppColors.warning,
   };
 
   Color get foreground => switch (this) {
-    ButtonTone.dark => AppColors.surface,
+    ButtonTone.dark || ButtonTone.danger => AppColors.surface,
     ButtonTone.bright || ButtonTone.outline => AppColors.mata,
     ButtonTone.ghost => AppColors.folha,
   };
 
   Border? get border => switch (this) {
     ButtonTone.outline => Border.all(color: AppColors.border, width: 2),
-    ButtonTone.dark || ButtonTone.bright || ButtonTone.ghost => null,
+    ButtonTone.dark ||
+    ButtonTone.bright ||
+    ButtonTone.ghost ||
+    ButtonTone.danger => null,
   };
 }
 
