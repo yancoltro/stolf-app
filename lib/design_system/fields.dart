@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'decimal_keyboard.dart';
 import 'tokens.dart';
 
 /// Campo de texto com rótulo.
@@ -46,6 +47,7 @@ final class AppTextField extends StatelessWidget {
         ),
       Semantics(
         label: label,
+        identifier: numeric ? decimalFieldIdentifier : null,
         child: SizedBox(
           height: height,
           child: TextField(
@@ -169,6 +171,7 @@ final class _InlineNumberFieldState extends State<InlineNumberField> {
   @override
   Widget build(BuildContext context) => Semantics(
     label: widget.label,
+    identifier: decimalFieldIdentifier,
     child: TextField(
       controller: _controller,
       focusNode: _focus,

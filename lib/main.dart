@@ -9,6 +9,7 @@ import 'app/feature_flags.dart';
 import 'app/stolf_app.dart';
 import 'data/app_repository.dart';
 import 'data/open_repository.dart';
+import 'design_system/decimal_keyboard.dart';
 import 'services/drive_service.dart';
 import 'services/file_exporter.dart';
 import 'services/google_token_source.dart';
@@ -24,6 +25,7 @@ Future<void> main() async {
   // Na web, a árvore de acessibilidade só é criada quando pedida. Ela fica
   // sempre ligada: serve aos leitores de tela e aos testes no navegador.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
+  keepDecimalKeyboard();
   _registerFontLicenses();
   runApp(StolfApp(services: await _startServices()));
 }
