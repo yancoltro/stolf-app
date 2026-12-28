@@ -55,7 +55,7 @@ test('entra no Google e cria a planilha do talhão', async ({ app, page }) => {
   await app.radio('Google Drive').click();
   await app.button('Entrar e enviar para o Drive').click();
   await expect(app.text('produtor@example.com')).toBeVisible();
-  await expect(app.text(/Salvo em Meu Drive/)).toBeVisible();
+  await expect(app.toast(/Salvo em Meu Drive/)).toBeVisible();
 
   const created = calls
     .filter(({ method, path }) => method === 'POST' && path.endsWith('/files'))

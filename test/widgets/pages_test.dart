@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show TextField;
+import 'package:stolf_app/design_system/decimal_keyboard.dart';
 import 'package:stolf_app/domain/map_source.dart';
 import 'package:stolf_app/features/reports/map_pin.dart';
 import 'package:stolf_app/features/reports/terrain_map.dart';
@@ -447,6 +449,26 @@ void main() {
       expect(find.text('Stolf caseiro'), findsOneWidget);
       expect(find.text('PADRÃO'), findsOneWidget);
     });
+  });
+
+  testWidgets('só os campos de número pedem o teclado numérico', (
+    tester,
+  ) async {
+    final app = TestApp(
+      state: withExamples(),
+      flags: const FeatureFlags(customEquipment: true),
+    );
+    await app.pump(tester, location: Routes.newEquipment);
+    List<bool> marked() => [
+      for (final field in find.byType(TextField).evaluate())
+        tester.getSemantics(find.byWidget(field.widget)).identifier ==
+            decimalFieldIdentifier,
+    ];
+    expect(marked(), [false, true, true, true, true]);
+    await tester.pumpWidget(const SizedBox());
+
+    await app.pump(tester, location: Routes.collect);
+    expect(marked(), [true]);
   });
 
   group('exportar', () {

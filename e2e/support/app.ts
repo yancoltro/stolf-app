@@ -26,8 +26,17 @@ export class StolfApp {
     return this.page.getByRole('radio', { name, exact: true });
   }
 
+  /**
+   * Texto na tela. Ignora os anúncios para leitores de tela, que o Flutter
+   * apaga depois de 300 ms e que um teste lento não chega a ver.
+   */
   text(value: string | RegExp): Locator {
-    return this.page.getByText(value).first();
+    return this.page.locator('flt-semantics-host').getByText(value).first();
+  }
+
+  /** Aviso curto no rodapé. */
+  toast(value: RegExp): Locator {
+    return this.page.locator('flt-semantics-host').getByLabel(value);
   }
 
   /**
