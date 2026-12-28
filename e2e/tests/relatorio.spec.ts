@@ -35,7 +35,7 @@ test('compara perfis com toque longo', async ({ app }) => {
   await expect(app.text('Comparando 3 pontos')).toBeHidden();
 });
 
-test('as preferências do mapa e do gráfico ficam salvas', async ({ app, page }) => {
+test('as preferências do mapa e do gráfico ficam salvas', async ({ app }) => {
   await app.open();
   await app.loadExamples();
   await app.button(/^Talhão 3/).click();
@@ -48,7 +48,7 @@ test('as preferências do mapa e do gráfico ficam salvas', async ({ app, page }
   await app.radio('4 MPa').click();
   await app.button('Pronto').click();
 
-  await page.reload();
+  await app.reloadAfterSaving(/"criticalMpa":4/);
   await expect(app.text(/Cores do mapa: 20–40 cm/)).toBeVisible({ timeout: 25_000 });
   await app.button('Configurar gráfico').click();
   await expect(app.radio('Barras')).toBeChecked();

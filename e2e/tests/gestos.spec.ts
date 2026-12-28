@@ -1,8 +1,8 @@
 import type { Page } from 'playwright/test';
 
-import { expect, test, type StolfApp } from '../support/app.ts';
+import { expect, mapHosts, test, type StolfApp } from '../support/app.ts';
 
-test.use({ hasTouch: true, isMobile: true });
+test.use({ hasTouch: true, isMobile: true, allowedHosts: mapHosts });
 
 type Position = { readonly x: number; readonly y: number };
 
@@ -63,19 +63,37 @@ test('deslizar um talhão edita ou exclui, e fica gravado', async ({ app, page }
   await expect(app.text('1 talhão · 12 pontos')).toBeVisible();
   await expect(page).toHaveURL(/#\/relatorios$/);
 
-  await page.reload();
+  await app.reloadAfterSaving(/"deleted":1/);
   await expect(app.text('1 talhão · 12 pontos')).toBeVisible({ timeout: 25_000 });
   await expect(app.button(/^Baixada\./)).toBeVisible();
   await expect(app.button(/^Talhão 3/)).toBeHidden();
 });
 
-test('com o mouse também dá para deslizar um talhão', async ({ app, page }) => {
-  await app.open();
-  await app.loadExamples();
-  const { x, y } = await centerOf(app, /^Talhão 3/);
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - 200, y, { steps: 8 });
-  await page.mouse.up();
-  await expect(app.button('Excluir')).toBeVisible();
-});
+/**
+ * O arraste começa e termina em cima do talhão, onde o navegador emite um
+ * clique ao soltar. Rápido ou devagar, ele não pode abrir o relatório.
+ */
+for (const { pace, steps, pauseMs } of [
+  { pace: 'rápido', steps: 2, pauseMs: 0 },
+  { pace: 'devagar', steps: 8, pauseMs: 40 },
+] as const) {
+  test(`com o mouse também dá para deslizar um talhão, ${pace}`, async ({ app, page }) => {
+    await app.open();
+    await app.loadExamples();
+    for (const [dx, action] of [[-140, 'Excluir'], [140, 'Salvar']] as const) {
+      const { x, y } = await centerOf(app, /^Talhão 3/);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let step = 1; step <= steps; step++) {
+        await page.mouse.move(x + (dx * step) / steps, y);
+        await page.waitForTimeout(pauseMs);
+      }
+      await page.mouse.up();
+      await expect(app.button(action)).toBeVisible();
+      await app.button('Cancelar').click();
+      await expect(app.button(action)).toBeHidden();
+    }
+    await app.button(/^Talhão 3/).click();
+    await expect(page).toHaveURL(/#\/relatorios\/./);
+  });
+}

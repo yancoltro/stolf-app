@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import 'art/icons.dart';
+import 'drag_velocity.dart';
 import 'tokens.dart';
 
 /// Sentido em que um item é deslizado.
@@ -92,7 +93,15 @@ final class _SwipeActionsState extends State<SwipeActions>
     super.dispose();
   }
 
+  /// Último movimento do dedo, com o sinal do sentido.
+  double _lastMove = 0;
+
   double get _width => context.size?.width ?? 0;
+
+  void _drag(double delta) {
+    if (delta != 0) _lastMove = delta;
+    _offset.value = (_offset.value + delta).clamp(-_width, _width);
+  }
 
   SwipeAction _actionOf(SwipeDirection direction) => switch (direction) {
     SwipeDirection.left => widget.onLeft,
@@ -114,7 +123,7 @@ final class _SwipeActionsState extends State<SwipeActions>
   void _release(double velocity) {
     final direction = swipeOnRelease(
       offset: _offset.value,
-      velocity: velocity,
+      velocity: trustedVelocity(estimated: velocity, lastMove: _lastMove),
       width: _width,
     );
     _return();
@@ -128,8 +137,7 @@ final class _SwipeActionsState extends State<SwipeActions>
     child: GestureDetector(
       excludeFromSemantics: true,
       onHorizontalDragStart: (_) => _offset.stop(),
-      onHorizontalDragUpdate: (details) => _offset.value =
-          (_offset.value + details.delta.dx).clamp(-_width, _width),
+      onHorizontalDragUpdate: (details) => _drag(details.delta.dx),
       onHorizontalDragEnd: (details) => _release(details.primaryVelocity ?? 0),
       onHorizontalDragCancel: _return,
       child: ClipRRect(

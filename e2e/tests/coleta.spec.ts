@@ -18,7 +18,7 @@ test.describe('até o mapa', () => {
   });
 });
 
-test('o ponto em andamento e os salvos sobrevivem a recarregar a página', async ({ app, page }) => {
+test('o ponto em andamento e os salvos sobrevivem a recarregar a página', async ({ app }) => {
   await app.open();
   await app.register(['6', '10', '15']);
   await app.button('Concluir ponto').click();
@@ -26,7 +26,7 @@ test('o ponto em andamento e os salvos sobrevivem a recarregar a página', async
   await app.register(['4', '9,5']);
   await expect(app.text('1 golpe · 9,5 cm')).toBeVisible();
 
-  await page.reload();
+  await app.reloadAfterSaving(/"readings":\[\[0,4\],\[1,9\.5\]\]/);
   await expect(app.text('P-02')).toBeVisible({ timeout: 25_000 });
   await expect(app.text('1 golpe · 9,5 cm')).toBeVisible();
   await app.section('Relatórios').click();

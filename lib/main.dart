@@ -10,6 +10,7 @@ import 'app/stolf_app.dart';
 import 'data/app_repository.dart';
 import 'data/open_repository.dart';
 import 'design_system/decimal_keyboard.dart';
+import 'design_system/drag_click.dart';
 import 'services/drive_service.dart';
 import 'services/file_exporter.dart';
 import 'services/google_token_source.dart';
@@ -26,6 +27,7 @@ Future<void> main() async {
   // sempre ligada: serve aos leitores de tela e aos testes no navegador.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   keepDecimalKeyboard();
+  ignoreClicksAfterDrag();
   _registerFontLicenses();
   runApp(StolfApp(services: await _startServices()));
 }

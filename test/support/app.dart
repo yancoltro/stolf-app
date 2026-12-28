@@ -223,3 +223,22 @@ Future<void> loadAppFonts() async {
     ..addFont(asset('JetBrainsMono-400.ttf'));
   await Future.wait([manrope.load(), mono.load()]);
 }
+
+/// Arraste entrecortado, como em um aparelho lento: as posições chegam em
+/// rajada e a última demora. A velocidade que o Flutter estima sai com o
+/// sentido trocado.
+Future<void> stutteringSwipe(
+  WidgetTester tester,
+  Offset start,
+  double dx,
+) async {
+  const gapsMs = [1, 1, 1, 2, 2, 1, 2, 28];
+  final finger = await tester.startGesture(start);
+  var elapsed = Duration.zero;
+  for (final gap in gapsMs) {
+    elapsed += Duration(milliseconds: gap);
+    await finger.moveBy(Offset(dx / gapsMs.length, 0), timeStamp: elapsed);
+  }
+  await finger.up(timeStamp: elapsed);
+  await tester.pumpAndSettle();
+}

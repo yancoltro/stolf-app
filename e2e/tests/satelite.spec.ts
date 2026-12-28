@@ -2,7 +2,7 @@ import { expect, mapHosts, test } from '../support/app.ts';
 
 test.use({ allowedHosts: mapHosts });
 
-test('mostra o terreno por satélite e troca para ruas', async ({ app, page, tiles }) => {
+test('mostra o terreno por satélite e troca para ruas', async ({ app, tiles }) => {
   await app.open();
   await app.loadExamples();
   await app.button(/^Talhão 3/).click();
@@ -18,6 +18,6 @@ test('mostra o terreno por satélite e troca para ruas', async ({ app, page, til
   await app.button('Pronto').click();
   await expect(app.button(/^© colaboradores do OpenStreetMap/)).toBeVisible();
 
-  await page.reload();
+  await app.reloadAfterSaving(/"background":"streets"/);
   await expect(app.button(/^© colaboradores do OpenStreetMap/)).toBeVisible({ timeout: 25_000 });
 });
