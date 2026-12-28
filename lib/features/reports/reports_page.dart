@@ -9,15 +9,15 @@ import '../../core/format.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/info_button.dart';
+import '../../design_system/overlays.dart';
 import '../../design_system/pressable.dart';
 import '../../design_system/surfaces.dart';
-import '../../design_system/swipe_actions.dart';
 import '../../design_system/tokens.dart';
 import '../../domain/examples.dart';
 import '../../domain/soil_class.dart';
 import '../../domain/survey.dart';
 import '../../state/app_event.dart';
-import 'field_actions.dart';
+import '../fields/swipeable_field.dart';
 import 'soil_legend.dart';
 
 /// Lista de talhões com o resumo da coleta mais recente.
@@ -44,8 +44,7 @@ final class ReportsPage extends StatelessWidget {
             paragraphs: [
               'Os talhões são criados na tela de coleta.',
               'Sem nome, o app numera sozinho: Talhão\u00A01, Talhão\u00A02…',
-              'Deslize um talhão para a direita para editar o nome, ou para a '
-                  'esquerda para excluir.',
+              fieldSwipeHint,
             ],
           ),
         ),
@@ -85,8 +84,7 @@ final class ReportsPage extends StatelessWidget {
   }
 }
 
-/// Deslizar para a direita edita, e para a esquerda exclui. O arraste que
-/// começa aqui é do talhão, e não da troca de abas.
+/// O arraste que começa aqui é do talhão, e não da troca de abas.
 final class _SwipeableField extends StatelessWidget {
   const _SwipeableField(this.summary);
 
@@ -94,22 +92,11 @@ final class _SwipeableField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TabSwipeBarrier(
-    child: SwipeActions(
+    child: SwipeableField(
+      field: summary.field,
       radius: 18,
-      onRight: SwipeAction(
-        text: 'Editar',
-        label: 'Editar ${summary.field.name}',
-        icon: AppIcon.edit,
-        color: AppColors.folha,
-        onTriggered: () => showRenameField(context, summary.field),
-      ),
-      onLeft: SwipeAction(
-        text: 'Excluir',
-        label: 'Excluir ${summary.field.name}',
-        icon: AppIcon.trash,
-        color: AppColors.warning,
-        onTriggered: () => showDeleteField(context, summary),
-      ),
+      onDeleted: () =>
+          showToast(context, title: '${summary.field.name} excluído'),
       child: _FieldCard(summary),
     ),
   );

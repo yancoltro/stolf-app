@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -139,10 +141,11 @@ final class _FieldReportPageState extends State<FieldReportPage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 720;
+        final wide = constraints.maxWidth >= 720 && !isUpright(context);
         final available = constraints.maxHeight;
+        final stacked = _stackedLayout(constraints);
         return SingleChildScrollView(
-          padding: wide
+          padding: constraints.maxWidth >= 720
               ? const EdgeInsets.all(24)
               : const EdgeInsets.fromLTRB(20, 14, 20, 16),
           child: Center(
@@ -173,8 +176,8 @@ final class _FieldReportPageState extends State<FieldReportPage> {
                       ],
                     )
                   else ...[
-                    mapSection(230, MapGestures.insidePage),
-                    chart(276),
+                    mapSection(stacked.map, stacked.gestures),
+                    chart(stacked.chart),
                   ],
                 ],
               ),
@@ -183,6 +186,23 @@ final class _FieldReportPageState extends State<FieldReportPage> {
         );
       },
     );
+  }
+
+  /// Mapa em cima do gráfico. No celular, com as alturas do design. No tablet
+  /// em pé, os dois dividem a altura da tela, e a página não precisa rolar.
+  static ({double map, double chart, MapGestures gestures}) _stackedLayout(
+    BoxConstraints constraints,
+  ) {
+    const phone = (map: 230.0, chart: 276.0, gestures: MapGestures.insidePage);
+    if (constraints.maxWidth < 600) return phone;
+    final free = constraints.maxHeight - 306;
+    return free < 480
+        ? phone
+        : (
+            map: math.min(free * 0.44, 520),
+            chart: math.min(free * 0.56 / 1.5, 440),
+            gestures: MapGestures.draggable,
+          );
   }
 
   /// Ponto com o maior pico: o que mais pede atenção.

@@ -18,22 +18,26 @@ Future<void> showRenameField(BuildContext context, Field field) =>
     );
 
 /// Pede confirmação, porque os pontos só existem neste aparelho.
-Future<void> showDeleteField(BuildContext context, FieldSummary summary) async {
+Future<void> showDeleteField(
+  BuildContext context,
+  Field field, {
+  VoidCallback? onDeleted,
+}) async {
   final confirmed = await showAppSheet<bool>(
     context,
     label: 'Excluir talhão',
-    builder: (_) => _DeleteSheet(summary),
+    builder: (_) => _DeleteSheet(field),
   );
   if (confirmed != true || !context.mounted) return;
   final services = context.services;
   context.dispatch(
     FieldDeleted(
-      fieldId: summary.field.id,
+      fieldId: field.id,
       replacementId: services.newId(),
       deletedAt: services.clock(),
     ),
   );
-  showToast(context, title: '${summary.field.name} excluído');
+  onDeleted?.call();
 }
 
 final class _RenameSheet extends StatefulWidget {
@@ -94,25 +98,32 @@ final class _RenameSheetState extends State<_RenameSheet> {
 }
 
 final class _DeleteSheet extends StatelessWidget {
-  const _DeleteSheet(this.summary);
+  const _DeleteSheet(this.field);
 
-  final FieldSummary summary;
+  final Field field;
 
   @override
   Widget build(BuildContext context) {
-    final surveys = counted(summary.surveyCount, 'coleta', 'coletas');
-    final points = counted(summary.pointCount, 'ponto', 'pontos');
+    final state = context.appState;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
-        _SheetTitle('Excluir ${summary.field.name}?'),
+        _SheetTitle('Excluir ${field.name}?'),
         Text(
           [
-            'Isto apaga $surveys e $points deste aparelho, e não dá para '
-                'desfazer.',
-            if (_hasDraftIn(context.appState, summary.field.id))
+            switch (surveysOf(state.points, field.id)) {
+              [] =>
+                'Este talhão ainda não tem pontos. Não dá para desfazer a '
+                    'exclusão.',
+              final surveys =>
+                'Isto apaga ${_contentOf(surveys)} deste aparelho, e não dá '
+                    'para desfazer.',
+            },
+            if (_hasDraftIn(state, field.id))
               'O ponto em andamento também será apagado.',
+            if (_isOnlyField(state, field))
+              'Como é o único, um talhão novo e vazio fica no lugar dele.',
           ].join(' '),
           style: appText(14, color: AppColors.textMuted, height: 1.4),
         ),
@@ -127,6 +138,17 @@ final class _DeleteSheet extends StatelessWidget {
     );
   }
 }
+
+String _contentOf(List<Survey> surveys) {
+  final pointCount = surveys.fold(0, (sum, item) => sum + item.points.length);
+  return '${counted(surveys.length, 'coleta', 'coletas')} e '
+      '${counted(pointCount, 'ponto', 'pontos')}';
+}
+
+/// Sempre resta um talhão do usuário, para haver onde coletar.
+bool _isOnlyField(AppState state, Field field) =>
+    !field.isExample &&
+    state.fields.every((other) => other.isExample || other.id == field.id);
 
 /// Há golpes registrados em um ponto deste talhão que ainda não terminou.
 bool _hasDraftIn(AppState state, String fieldId) =>

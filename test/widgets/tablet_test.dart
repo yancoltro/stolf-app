@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stolf_app/app/routes.dart';
+import 'package:stolf_app/chart/chart_view.dart';
 import 'package:stolf_app/domain/examples.dart';
 import 'package:stolf_app/features/collect/live_profile_card.dart';
+import 'package:stolf_app/features/reports/field_map.dart';
 import 'package:stolf_app/state/app_event.dart';
 import 'package:stolf_app/state/reducer.dart';
 
@@ -35,6 +37,52 @@ void main() {
     ];
   }
 
+  Future<({Rect map, Rect chart, double hidden})> report(
+    WidgetTester tester,
+    Size size,
+  ) async {
+    final app = TestApp(
+      state: reduce(
+        initialState(),
+        ExamplesLoaded(fields: examples.fields, points: examples.points),
+      ),
+    );
+    await app.pump(
+      tester,
+      size: size,
+      location: Routes.fieldReport(examples.fields.first.id),
+    );
+    final page = find.ancestor(
+      of: find.byType(FieldMap),
+      matching: find.byType(Scrollable),
+    );
+    return (
+      map: tester.getRect(find.byType(FieldMap)),
+      chart: tester.getRect(find.byType(ChartPreview)),
+      hidden: tester
+          .state<ScrollableState>(page.first)
+          .position
+          .maxScrollExtent,
+    );
+  }
+
+  testWidgets('no tablet pequeno, o relatório também cabe sem rolar', (
+    tester,
+  ) async {
+    final (:map, :chart, :hidden) = await report(tester, const Size(768, 954));
+    expect(chart.top, greaterThan(map.bottom));
+    expect(hidden, 0);
+  });
+
+  testWidgets('no celular, o relatório mantém as alturas do design', (
+    tester,
+  ) async {
+    final (:map, :chart, :hidden) = await report(tester, const Size(390, 844));
+    expect(chart.top, greaterThan(map.bottom));
+    expect(chart.height, closeTo(276, 10));
+    expect(hidden, greaterThan(0));
+  });
+
   for (final MapEntry(key: name, value: size) in _upright.entries) {
     group('$name em pé', () {
       testWidgets('a coleta fica em uma coluna e cabe sem rolar', (
@@ -55,6 +103,24 @@ void main() {
         final [first, second] = await fieldCards(tester, size);
         expect(second.left, first.left);
         expect(second.top, greaterThan(first.bottom));
+      });
+
+      testWidgets('o relatório do talhão fica em uma coluna, sem rolar', (
+        tester,
+      ) async {
+        final (:map, :chart, :hidden) = await report(tester, size);
+        expect(chart.top, greaterThan(map.bottom));
+        expect(hidden, 0);
+        // Os dois usam a altura que sobra.
+        expect(chart.height, greaterThan(map.height));
+        expect(map.height, greaterThan(size.height * 0.25));
+      });
+
+      testWidgets('deitado, o relatório do talhão tem duas colunas', (
+        tester,
+      ) async {
+        final (:map, :chart, hidden: _) = await report(tester, size.flipped);
+        expect(chart.left, greaterThan(map.right));
       });
 
       testWidgets('deitado, as duas telas ficam em duas colunas', (
