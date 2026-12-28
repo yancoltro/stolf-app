@@ -43,24 +43,42 @@ for (const { name, menu, ...viewport } of screens) {
   });
 }
 
-test('girar o tablet troca entre uma e duas colunas', async ({ app, page }) => {
-  const boxOf = async (name: RegExp) => (await app.button(name).boundingBox())!;
+test('ao girar o tablet, os talhões continuam em uma coluna', async ({ app, page }) => {
   const upright = { width: 800, height: 1148 };
-  await page.setViewportSize(upright);
   await app.open();
   await app.loadExamples();
-  await expect(async () => {
-    const [first, second] = [await boxOf(/^Talhão 3/), await boxOf(/^Várzea norte/)];
-    expect(second.y).toBeGreaterThan(first.y + first.height);
-    expect(second.x).toBe(first.x);
-  }).toPass();
+  for (const viewport of [upright, { width: upright.height, height: upright.width }]) {
+    await page.setViewportSize(viewport);
+    await expect(async () => {
+      const [first, second] = [
+        (await app.button(/^Talhão 3/).boundingBox())!,
+        (await app.button(/^Várzea norte/).boundingBox())!,
+      ];
+      expect(second.y).toBeGreaterThan(first.y + first.height);
+      expect(second.x).toBe(first.x);
+      expect(first.x + first.width).toBeGreaterThan(viewport.width - 40);
+    }).toPass();
+  }
+});
 
-  await page.setViewportSize({ width: upright.height, height: upright.width });
-  await expect(async () => {
-    const [first, second] = [await boxOf(/^Talhão 3/), await boxOf(/^Várzea norte/)];
-    expect(second.y).toBe(first.y);
-    expect(second.x).toBeGreaterThan(first.x + first.width);
-  }).toPass();
+test('no computador, o botão principal fica embaixo da tela', async ({ app, page }) => {
+  const viewport = { width: 1920, height: 950 };
+  await page.setViewportSize(viewport);
+  await app.open();
+  await app.register(['6', '10']);
+  await app.button('Concluir ponto').click();
+  await app.button(/^Coletar P-02/).click();
+  for (const [section, name] of [
+    ['Equipamentos', /^Novo equipamento/],
+    ['Exportar', 'Exportar e compartilhar'],
+  ] as const) {
+    await app.section(section).click();
+    await expect(async () => {
+      const box = (await app.button(name).boundingBox())!;
+      expect(box.y + box.height).toBeGreaterThan(viewport.height - 30);
+      expect(box.width).toBeGreaterThan(1600);
+    }).toPass();
+  }
 });
 
 test('no computador, o conteúdo não muda de lugar ao trocar de tela', async ({ app, page }) => {
@@ -75,29 +93,36 @@ test('no computador, o conteúdo não muda de lugar ao trocar de tela', async ({
   }
 });
 
-test.describe('relatório de um talhão no tablet', () => {
+test.describe('relatório de um talhão em telas maiores', () => {
   test.use({ allowedHosts: mapHosts });
 
-  test('em pé, o gráfico fica embaixo do mapa; deitado, ao lado', async ({ app, page }) => {
+  test('em pé ou deitado, o gráfico fica embaixo do mapa', async ({ app, page }) => {
     const upright = { width: 800, height: 1148 };
-    await page.setViewportSize(upright);
     await app.open();
     await app.loadExamples();
     await app.button(/^Talhão 3/).click();
-    const boxes = async () => ({
-      map: (await app.button('Configurar mapa').boundingBox())!,
-      chart: (await app.button('Configurar gráfico').boundingBox())!,
-    });
-    await expect(async () => {
-      const { map, chart } = await boxes();
-      expect(chart.y).toBeGreaterThan(map.y + 200);
-    }).toPass();
+    for (const viewport of [upright, { width: upright.height, height: upright.width }]) {
+      await page.setViewportSize(viewport);
+      await expect(async () => {
+        const map = (await app.button('Configurar mapa').boundingBox())!;
+        const chart = (await app.button('Configurar gráfico').boundingBox())!;
+        expect(chart.y).toBeGreaterThan(map.y + 200);
+        expect(Math.abs(chart.x - map.x)).toBeLessThan(40);
+      }).toPass();
+    }
+  });
 
-    await page.setViewportSize({ width: upright.height, height: upright.width });
+  test('no notebook, a roda do mouse sobre o mapa rola a página', async ({ app, page }) => {
+    await page.setViewportSize({ width: 1366, height: 650 });
+    await app.open();
+    await app.loadExamples();
+    await app.button(/^Talhão 3/).click();
+    const chart = app.button('Configurar gráfico');
+    const before = (await chart.boundingBox())!.y;
+    await page.mouse.move(790, 300);
     await expect(async () => {
-      const { map, chart } = await boxes();
-      expect(chart.x).toBeGreaterThan(map.x + 200);
-      expect(Math.abs(chart.y - map.y)).toBeLessThan(60);
+      await page.mouse.wheel(0, 200);
+      expect((await chart.boundingBox())!.y).toBeLessThan(before - 150);
     }).toPass();
   });
 });

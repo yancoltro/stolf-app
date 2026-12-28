@@ -10,7 +10,6 @@ import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/info_button.dart';
 import '../../design_system/overlays.dart';
-import '../../design_system/page_layout.dart';
 import '../../design_system/pressable.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
@@ -32,56 +31,36 @@ final class ReportsPage extends StatelessWidget {
     if (summaries.isEmpty) return const _EmptyReports();
     final pointCount = summaries.fold(0, (sum, item) => sum + item.pointCount);
     return PageFrame(
-      builder: (layout) => PageContent(
-        children: [
-          PageHeader(
-            title: 'Relatórios',
-            subtitle:
-                '${counted(summaries.length, 'talhão', 'talhões')} · '
-                '${counted(pointCount, 'ponto', 'pontos')}',
-            info: const InfoButton(
-              label: 'Sobre os talhões',
-              title: 'Talhões',
-              paragraphs: [
-                'Os talhões são criados na tela de coleta.',
-                'Sem nome, o app numera sozinho: Talhão\u00A01, Talhão\u00A02…',
-                fieldSwipeHint,
-              ],
-            ),
-          ),
-          const SoilClassKey(),
-          CardGrid(
-            layout: layout,
-            children: [
-              for (final summary in summaries)
-                _SwipeableField(summary, key: ValueKey(summary.field.id)),
+      children: [
+        PageHeader(
+          title: 'Relatórios',
+          subtitle:
+              '${counted(summaries.length, 'talhão', 'talhões')} · '
+              '${counted(pointCount, 'ponto', 'pontos')}',
+          info: const InfoButton(
+            label: 'Sobre os talhões',
+            title: 'Talhões',
+            paragraphs: [
+              'Os talhões são criados na tela de coleta.',
+              'Sem nome, o app numera sozinho: Talhão\u00A01, Talhão\u00A02…',
+              fieldSwipeHint,
             ],
           ),
-          if (state.hasExamples)
-            switch (layout) {
-              PageLayout.stacked => const _RemoveExamplesButton(),
-              PageLayout.columns => const Center(
-                heightFactor: 1,
-                child: _RemoveExamplesButton(),
-              ),
-            },
-        ],
-      ),
+        ),
+        const SoilClassKey(),
+        for (final summary in summaries)
+          _SwipeableField(summary, key: ValueKey(summary.field.id)),
+        if (state.hasExamples)
+          AppButton(
+            text: 'Remover exemplos',
+            tone: ButtonTone.outline,
+            height: 44,
+            fontSize: 13,
+            onPressed: () => context.dispatch(const ExamplesRemoved()),
+          ),
+      ],
     );
   }
-}
-
-final class _RemoveExamplesButton extends StatelessWidget {
-  const _RemoveExamplesButton();
-
-  @override
-  Widget build(BuildContext context) => AppButton(
-    text: 'Remover exemplos',
-    tone: ButtonTone.outline,
-    height: 44,
-    fontSize: 13,
-    onPressed: () => context.dispatch(const ExamplesRemoved()),
-  );
 }
 
 /// O arraste que começa aqui é do talhão, e não da troca de abas.
@@ -219,38 +198,33 @@ final class _EmptyReports extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-    builder: (_) => PageContent(
-      children: [
-        const PageHeader(
-          title: 'Relatórios',
-          subtitle: 'Nenhum ponto coletado',
-        ),
-        EmptyCard(
-          title: 'Os relatórios aparecem aqui',
-          message:
-              'Conclua um ponto na tela de coleta para ver o mapa e o gráfico '
-              'de resistência do talhão.',
-          actions: [
-            AppButton(
-              text: 'Coletar primeiro ponto',
-              onPressed: () => context.go(Routes.collect),
-            ),
-            AppButton(
-              text: 'Ver com dados de exemplo',
-              tone: ButtonTone.outline,
-              onPressed: () {
-                final examples = exampleData();
-                context.dispatch(
-                  ExamplesLoaded(
-                    fields: examples.fields,
-                    points: examples.points,
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-      ],
-    ),
+    children: [
+      const PageHeader(title: 'Relatórios', subtitle: 'Nenhum ponto coletado'),
+      EmptyCard(
+        title: 'Os relatórios aparecem aqui',
+        message:
+            'Conclua um ponto na tela de coleta para ver o mapa e o gráfico '
+            'de resistência do talhão.',
+        actions: [
+          AppButton(
+            text: 'Coletar primeiro ponto',
+            onPressed: () => context.go(Routes.collect),
+          ),
+          AppButton(
+            text: 'Ver com dados de exemplo',
+            tone: ButtonTone.outline,
+            onPressed: () {
+              final examples = exampleData();
+              context.dispatch(
+                ExamplesLoaded(
+                  fields: examples.fields,
+                  points: examples.points,
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    ],
   );
 }

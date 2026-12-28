@@ -10,7 +10,6 @@ import '../../design_system/art/vector.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/fields.dart';
 import '../../design_system/overlays.dart';
-import '../../design_system/page_layout.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
 import '../../domain/equipment.dart';
@@ -168,20 +167,7 @@ final class _NewEquipmentPageState extends State<NewEquipmentPage> {
         ),
       ],
     );
-    return PageFrame(
-      builder: (layout) => switch (layout) {
-        PageLayout.stacked => PageContent(
-          footer: buttons,
-          children: [header, diagram, form],
-        ),
-        PageLayout.columns => PageContent(
-          children: [
-            header,
-            PageColumns(first: const [diagram], second: [form, buttons]),
-          ],
-        ),
-      },
-    );
+    return PageFrame(footer: buttons, children: [header, diagram, form]);
   }
 }
 

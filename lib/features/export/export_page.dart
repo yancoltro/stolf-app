@@ -9,7 +9,6 @@ import '../../core/local_date.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/overlays.dart';
-import '../../design_system/page_layout.dart';
 import '../../design_system/pressable.dart';
 import '../../design_system/selection.dart';
 import '../../design_system/surfaces.dart';
@@ -203,20 +202,7 @@ final class _ExportPageState extends State<ExportPage> {
         }),
       ),
     };
-    return PageFrame(
-      builder: (layout) => switch (layout) {
-        PageLayout.stacked => PageContent(
-          footer: action,
-          children: [_header, ...options, preview],
-        ),
-        PageLayout.columns => PageContent(
-          children: [
-            _header,
-            PageColumns(first: options, second: [preview, action]),
-          ],
-        ),
-      },
-    );
+    return PageFrame(footer: action, children: [_header, ...options, preview]);
   }
 }
 
@@ -494,22 +480,20 @@ final class _NothingToExport extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-    builder: (_) => PageContent(
-      children: [
-        _header,
-        EmptyCard(
-          title: 'Ainda não há dados para exportar',
-          message:
-              'Conclua um ponto na tela de coleta. Depois, a planilha com as '
-              'resistências sai daqui.',
-          actions: [
-            AppButton(
-              text: 'Coletar primeiro ponto',
-              onPressed: () => context.go(Routes.collect),
-            ),
-          ],
-        ),
-      ],
-    ),
+    children: [
+      _header,
+      EmptyCard(
+        title: 'Ainda não há dados para exportar',
+        message:
+            'Conclua um ponto na tela de coleta. Depois, a planilha com as '
+            'resistências sai daqui.',
+        actions: [
+          AppButton(
+            text: 'Coletar primeiro ponto',
+            onPressed: () => context.go(Routes.collect),
+          ),
+        ],
+      ),
+    ],
   );
 }

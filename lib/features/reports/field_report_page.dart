@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/page_frame.dart';
 import '../../app/routes.dart';
 import '../../chart/chart_fullscreen.dart';
 import '../../chart/chart_header.dart';
@@ -14,7 +16,6 @@ import '../../core/format.dart';
 import '../../core/local_date.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
-import '../../design_system/page_layout.dart';
 import '../../design_system/selection.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
@@ -142,61 +143,55 @@ final class _FieldReportPageState extends State<FieldReportPage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final available = constraints.maxHeight;
+        final sizes = _sizesFor(constraints);
         return SingleChildScrollView(
           padding: constraints.maxWidth >= 600
               ? pagePadding(context)
               : const EdgeInsets.fromLTRB(20, 14, 20, 16),
-          child: PageWidth(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                header,
-                dates,
-                ...switch (pageLayoutOf(context, constraints.maxWidth)) {
-                  PageLayout.columns => [
-                    PageColumns(
-                      first: [
-                        mapSection(
-                          (available - 260).clamp(260, 520),
-                          MapGestures.draggable,
-                        ),
-                      ],
-                      second: [
-                        chart(((available - 220) / 1.5).clamp(270, 440)),
-                      ],
-                    ),
-                  ],
-                  PageLayout.stacked => switch (_stackedLayout(constraints)) {
-                    final stacked => [
-                      mapSection(stacked.map, stacked.gestures),
-                      chart(stacked.chart),
-                    ],
-                  },
-                },
-              ],
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              header,
+              dates,
+              mapSection(sizes.map, sizes.gestures),
+              chart(sizes.chart),
+            ],
           ),
         );
       },
     );
   }
 
-  /// Mapa em cima do gráfico. No celular, com as alturas do design. No tablet
-  /// em pé, os dois dividem a altura da tela, e a página não precisa rolar.
-  static ({double map, double chart, MapGestures gestures}) _stackedLayout(
+  /// Alturas do mapa e do gráfico, um embaixo do outro. No celular, são as do
+  /// design. Em telas maiores, os dois dividem a altura da tela, e a página só
+  /// rola se eles ficarem pequenos demais.
+  static ({double map, double chart, MapGestures gestures}) _sizesFor(
     BoxConstraints constraints,
   ) {
-    const phone = (map: 230.0, chart: 276.0, gestures: MapGestures.insidePage);
-    if (constraints.maxWidth < 600) return phone;
+    if (constraints.maxWidth < 600) {
+      return (map: 230, chart: 276, gestures: MapGestures.insidePage);
+    }
     final free = constraints.maxHeight - 306;
-    return free < 480
-        ? phone
-        : (
+    return free >= 480
+        ? (
             map: math.min(free * 0.44, 520),
             chart: math.min(free * 0.56 / 1.5, 440),
             gestures: MapGestures.draggable,
+          )
+        : (
+            map: math.max(230, constraints.maxHeight * 0.5),
+            chart: (constraints.maxHeight * 0.6).clamp(180, 276),
+            // O dedo sobre o mapa precisa rolar a página. No computador, quem
+            // rola é a roda do mouse, e o mapa pode ser arrastado.
+            gestures: switch (defaultTargetPlatform) {
+              TargetPlatform.android ||
+              TargetPlatform.fuchsia ||
+              TargetPlatform.iOS => MapGestures.insidePage,
+              TargetPlatform.linux ||
+              TargetPlatform.macOS ||
+              TargetPlatform.windows => MapGestures.draggable,
+            },
           );
   }
 

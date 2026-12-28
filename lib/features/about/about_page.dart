@@ -4,7 +4,6 @@ import '../../app/app_info.dart';
 import '../../app/page_frame.dart';
 import '../../design_system/art/logo.dart';
 import '../../design_system/buttons.dart';
-import '../../design_system/page_layout.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
 import 'references.dart';
@@ -15,40 +14,23 @@ final class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-    builder: (layout) => PageContent(
-      children: [
-        const PageHeader(
-          title: 'Sobre',
-          subtitle: 'Versão, créditos e referências',
-          showLogo: false,
-        ),
-        ...switch (layout) {
-          PageLayout.stacked => const [
-            _Identity(),
-            _Project(),
-            _References(),
-            _Acknowledgements(),
-            _Sponsors(),
-          ],
-          PageLayout.columns => const [
-            PageColumns(
-              first: [
-                _Identity(),
-                _Project(),
-                _Acknowledgements(),
-                _Sponsors(),
-              ],
-              second: [_References()],
-            ),
-          ],
-        },
-        Text(
-          'StolfApp · projeto acadêmico · 2026',
-          textAlign: TextAlign.center,
-          style: appText(11, color: AppColors.textFaint),
-        ),
-      ],
-    ),
+    children: [
+      const PageHeader(
+        title: 'Sobre',
+        subtitle: 'Versão, créditos e referências',
+        showLogo: false,
+      ),
+      const _Identity(),
+      const _Project(),
+      const _References(),
+      const _Acknowledgements(),
+      const _Sponsors(),
+      Text(
+        'StolfApp · projeto acadêmico · 2026',
+        textAlign: TextAlign.center,
+        style: appText(11, color: AppColors.textFaint),
+      ),
+    ],
   );
 }
 

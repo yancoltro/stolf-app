@@ -79,13 +79,8 @@ TextStyle appText(
   decoration: TextDecoration.none,
 );
 
-/// Largura a partir da qual o app usa menu lateral e telas em colunas.
+/// Largura a partir da qual o app usa o menu lateral.
 const double wideBreakpoint = 900;
 
 bool isWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= wideBreakpoint;
-
-/// Tela em pé, como a de um tablet na vertical: sobra altura, e o conteúdo fica
-/// em uma coluna mesmo quando caberiam duas.
-bool isUpright(BuildContext context) =>
-    MediaQuery.orientationOf(context) == Orientation.portrait;
