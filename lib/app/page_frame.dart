@@ -9,7 +9,7 @@ EdgeInsets pagePadding(BuildContext context) => isWide(context)
 
 /// Largura do conteúdo, igual em todas as telas. O que sobra em telas grandes
 /// fica dividido entre os dois lados.
-const pageMaxWidth = 800.0;
+const pageMaxWidth = 640.0;
 
 /// Centraliza o conteúdo de uma tela na largura comum a todas.
 final class PageWidth extends StatelessWidget {

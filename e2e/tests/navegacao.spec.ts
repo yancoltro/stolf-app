@@ -9,7 +9,7 @@ const pages: readonly (readonly [Section, RegExp])[] = [
 ];
 
 /** Largura do conteúdo, igual em todas as telas grandes. */
-const pageWidth = 800;
+const pageWidth = 640;
 
 const screens = [
   { name: 'celular pequeno', width: 360, height: 596, menu: 'embaixo' },
