@@ -224,15 +224,27 @@ Future<void> loadAppFonts() async {
   await Future.wait([manrope.load(), mono.load()]);
 }
 
-/// Arraste entrecortado, como em um aparelho lento: as posições chegam em
-/// rajada e a última demora. A velocidade que o Flutter estima sai com o
-/// sentido trocado.
+/// Como as posições do dedo chegam em um aparelho lento.
+enum Stutter {
+  /// Em rajada, e a última demora. A velocidade que o Flutter estima sai com o
+  /// sentido trocado.
+  burst([1, 1, 1, 2, 2, 1, 2, 28]),
+
+  /// Todas juntas, em um movimento só.
+  merged([90]);
+
+  const Stutter(this.gapsMs);
+
+  final List<int> gapsMs;
+}
+
 Future<void> stutteringSwipe(
   WidgetTester tester,
   Offset start,
   double dx,
+  Stutter stutter,
 ) async {
-  const gapsMs = [1, 1, 1, 2, 2, 1, 2, 28];
+  final gapsMs = stutter.gapsMs;
   final finger = await tester.startGesture(start);
   var elapsed = Duration.zero;
   for (final gap in gapsMs) {
