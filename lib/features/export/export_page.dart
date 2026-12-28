@@ -9,6 +9,7 @@ import '../../core/local_date.dart';
 import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/overlays.dart';
+import '../../design_system/page_layout.dart';
 import '../../design_system/pressable.dart';
 import '../../design_system/selection.dart';
 import '../../design_system/surfaces.dart';
@@ -127,89 +128,102 @@ final class _ExportPageState extends State<ExportPage> {
       ScopeChoice.all => AllSurveysScope(surveys),
     };
     final driveEnabled = context.services.drive != null;
-    return PageFrame(
-      footer: switch (_destination) {
-        ExportDestination.csv ||
-        ExportDestination.pdf ||
-        ExportDestination.stolfSheet => AppButton(
-          text: 'Exportar e compartilhar',
-          icon: AppIcon.export,
-          tone: ButtonTone.bright,
-          height: 56,
-          radius: 18,
-          fontSize: 16,
-          onPressed: () => _exportCsv(scope),
+    final action = switch (_destination) {
+      ExportDestination.csv ||
+      ExportDestination.pdf ||
+      ExportDestination.stolfSheet => AppButton(
+        text: 'Exportar e compartilhar',
+        icon: AppIcon.export,
+        tone: ButtonTone.bright,
+        height: 56,
+        radius: 18,
+        fontSize: 16,
+        onPressed: () => _exportCsv(scope),
+      ),
+      ExportDestination.drive => AppButton(
+        text: switch ((_busy, _account)) {
+          (true, _) => 'Enviando…',
+          (false, null) => 'Entrar e enviar para o Drive',
+          (false, _) => 'Enviar para o Google Drive',
+        },
+        icon: AppIcon.export,
+        tone: ButtonTone.bright,
+        height: 56,
+        radius: 18,
+        fontSize: 16,
+        onPressed: _busy
+            ? null
+            : () => _driveTask(() => _sendToDrive(scope, surveys)),
+      ),
+    };
+    final options = [
+      _Destinations(
+        selected: _destination,
+        driveEnabled: driveEnabled,
+        onSelected: _selectDestination,
+      ),
+      const SectionLabel('O que exportar'),
+      _ScopeCard(
+        title: singleScopeTitle(
+          single,
+          today: LocalDate.of(context.services.clock()),
         ),
-        ExportDestination.drive => AppButton(
-          text: switch ((_busy, _account)) {
-            (true, _) => 'Enviando…',
-            (false, null) => 'Entrar e enviar para o Drive',
-            (false, _) => 'Enviar para o Google Drive',
-          },
-          icon: AppIcon.export,
-          tone: ButtonTone.bright,
-          height: 56,
-          radius: 18,
-          fontSize: 16,
-          onPressed: _busy
-              ? null
-              : () => _driveTask(() => _sendToDrive(scope, surveys)),
+        subtitle: singleScopeSubtitle(single),
+        selected: _choice == ScopeChoice.single,
+        onPressed: () => setState(() => _choice = ScopeChoice.single),
+      ),
+      _ScopeCard(
+        title: 'Todas as coletas',
+        subtitle: allScopeSubtitle(surveys),
+        selected: _choice == ScopeChoice.all,
+        onPressed: () => setState(() => _choice = ScopeChoice.all),
+      ),
+      const SectionLabel('Incluir'),
+      _IncludeOptions(
+        options: _options,
+        onChanged: (value) => setState(() => _options = value),
+      ),
+    ];
+    final preview = switch (_destination) {
+      ExportDestination.csv ||
+      ExportDestination.pdf ||
+      ExportDestination.stolfSheet => _CsvSection(
+        table: resultsTable(scope, _options),
+        rawReadings: _options.rawReadings,
+      ),
+      ExportDestination.drive => DriveSection(
+        documents: driveDocuments(scope, surveys, _options),
+        folder: state.settings.driveFolder,
+        account: _account,
+        busy: _busy,
+        onConnect: () => _driveTask(_connect),
+        onDisconnect: () => _driveTask(() async {
+          await context.services.drive!.disconnect();
+          if (mounted) setState(() => _account = null);
+        }),
+      ),
+    };
+    return PageFrame(
+      builder: (layout) => switch (layout) {
+        PageLayout.stacked => PageContent(
+          footer: action,
+          children: [_header, ...options, preview],
+        ),
+        PageLayout.columns => PageContent(
+          children: [
+            _header,
+            PageColumns(first: options, second: [preview, action]),
+          ],
         ),
       },
-      children: [
-        const PageHeader(
-          title: 'Exportar',
-          subtitle: 'Leve os dados para a planilha',
-        ),
-        _Destinations(
-          selected: _destination,
-          driveEnabled: driveEnabled,
-          onSelected: _selectDestination,
-        ),
-        const SectionLabel('O que exportar'),
-        _ScopeCard(
-          title: singleScopeTitle(
-            single,
-            today: LocalDate.of(context.services.clock()),
-          ),
-          subtitle: singleScopeSubtitle(single),
-          selected: _choice == ScopeChoice.single,
-          onPressed: () => setState(() => _choice = ScopeChoice.single),
-        ),
-        _ScopeCard(
-          title: 'Todas as coletas',
-          subtitle: allScopeSubtitle(surveys),
-          selected: _choice == ScopeChoice.all,
-          onPressed: () => setState(() => _choice = ScopeChoice.all),
-        ),
-        const SectionLabel('Incluir'),
-        _IncludeOptions(
-          options: _options,
-          onChanged: (value) => setState(() => _options = value),
-        ),
-        switch (_destination) {
-          ExportDestination.csv ||
-          ExportDestination.pdf ||
-          ExportDestination.stolfSheet => _CsvSection(
-            table: resultsTable(scope, _options),
-            rawReadings: _options.rawReadings,
-          ),
-          ExportDestination.drive => DriveSection(
-            documents: driveDocuments(scope, surveys, _options),
-            folder: state.settings.driveFolder,
-            account: _account,
-            busy: _busy,
-            onConnect: () => _driveTask(_connect),
-            onDisconnect: () => _driveTask(() async {
-              await context.services.drive!.disconnect();
-              if (mounted) setState(() => _account = null);
-            }),
-          ),
-        },
-      ],
     );
   }
 }
+
+const _header = PageHeader(
+  title: 'Exportar',
+  subtitle: 'Leve os dados para a planilha',
+);
 
 final class _Destinations extends StatelessWidget {
   const _Destinations({
@@ -480,35 +494,22 @@ final class _NothingToExport extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-    children: [
-      const PageHeader(
-        title: 'Exportar',
-        subtitle: 'Leve os dados para a planilha',
-      ),
-      AppCard(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            Text(
-              'Ainda não há dados para exportar',
-              textAlign: TextAlign.center,
-              style: appText(18, weight: FontWeight.w800),
-            ),
-            Text(
+    builder: (_) => PageContent(
+      children: [
+        _header,
+        EmptyCard(
+          title: 'Ainda não há dados para exportar',
+          message:
               'Conclua um ponto na tela de coleta. Depois, a planilha com as '
               'resistências sai daqui.',
-              textAlign: TextAlign.center,
-              style: appText(14, color: AppColors.textMuted, height: 1.4),
-            ),
+          actions: [
             AppButton(
               text: 'Coletar primeiro ponto',
               onPressed: () => context.go(Routes.collect),
             ),
           ],
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }

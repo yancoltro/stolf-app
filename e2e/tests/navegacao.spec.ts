@@ -63,6 +63,18 @@ test('girar o tablet troca entre uma e duas colunas', async ({ app, page }) => {
   }).toPass();
 });
 
+test('no computador, o conteúdo não muda de lugar ao trocar de tela', async ({ app, page }) => {
+  await page.setViewportSize({ width: 2560, height: 1330 });
+  await app.open();
+  const titleLeft = async (title: string) =>
+    (await page.getByRole('heading', { name: title, exact: true }).boundingBox())!.x;
+  const expected = await titleLeft('P-01');
+  for (const section of ['Relatórios', 'Equipamentos', 'Exportar', 'Sobre'] as const) {
+    await app.section(section).click();
+    await expect.poll(() => titleLeft(section)).toBe(expected);
+  }
+});
+
 test.describe('relatório de um talhão no tablet', () => {
   test.use({ allowedHosts: mapHosts });
 

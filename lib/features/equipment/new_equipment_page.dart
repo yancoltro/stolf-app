@@ -10,6 +10,7 @@ import '../../design_system/art/vector.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/fields.dart';
 import '../../design_system/overlays.dart';
+import '../../design_system/page_layout.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
 import '../../domain/equipment.dart';
@@ -85,91 +86,101 @@ final class _NewEquipmentPageState extends State<NewEquipmentPage> {
           numeric: field != EquipmentField.name,
           errorText: errors[field],
         );
-    return PageFrame(
-      footer: Row(
+    final header = BackHeader(
+      title: 'Novo equipamento',
+      subtitle: 'Equipamentos',
+      backLabel: 'Voltar para Equipamentos',
+      onBack: () => context.go(Routes.equipment),
+    );
+    const diagram = AppCard(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Center(child: _MeasuresDiagram()),
+    );
+    final form = AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          Expanded(
-            child: AppButton(
-              text: 'Cancelar',
-              tone: ButtonTone.outline,
-              onPressed: () => context.go(Routes.equipment),
-            ),
+          Text(
+            'Para um Stolf feito por você. Pese as peças e meça o cone com '
+            'paquímetro.',
+            style: appText(12, color: AppColors.textMuted),
           ),
-          Expanded(
-            flex: 2,
-            child: AppButton(text: 'Salvar equipamento', onPressed: _save),
-          ),
-        ],
-      ),
-      children: [
-        BackHeader(
-          title: 'Novo equipamento',
-          subtitle: 'Equipamentos',
-          backLabel: 'Voltar para Equipamentos',
-          onBack: () => context.go(Routes.equipment),
-        ),
-        const AppCard(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Center(child: _MeasuresDiagram()),
-        ),
-        AppCard(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          input(EquipmentField.name, 'Nome', 'Stolf caseiro'),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 10,
             children: [
-              Text(
-                'Para um Stolf feito por você. Pese as peças e meça o cone com '
-                'paquímetro.',
-                style: appText(12, color: AppColors.textMuted),
+              Expanded(
+                child: input(
+                  EquipmentField.fallingMass,
+                  'Peso que cai (kg)',
+                  'Ex.: 4',
+                ),
               ),
-              input(EquipmentField.name, 'Nome', 'Stolf caseiro'),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 10,
-                children: [
-                  Expanded(
-                    child: input(
-                      EquipmentField.fallingMass,
-                      'Peso que cai (kg)',
-                      'Ex.: 4',
-                    ),
-                  ),
-                  Expanded(
-                    child: input(
-                      EquipmentField.restMass,
-                      'Resto do aparelho (kg)',
-                      'Ex.: 3,2',
-                    ),
-                  ),
-                ],
+              Expanded(
+                child: input(
+                  EquipmentField.restMass,
+                  'Resto do aparelho (kg)',
+                  'Ex.: 3,2',
+                ),
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 10,
-                children: [
-                  Expanded(
-                    child: input(
-                      EquipmentField.dropHeight,
-                      'Altura de queda (cm)',
-                      'Ex.: 40',
-                    ),
-                  ),
-                  Expanded(
-                    child: input(
-                      EquipmentField.coneDiameter,
-                      'Diâmetro do cone (mm)',
-                      'Ex.: 12,8',
-                    ),
-                  ),
-                ],
-              ),
-              _FormulaPreview(spec: specOf(draft)),
             ],
           ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              Expanded(
+                child: input(
+                  EquipmentField.dropHeight,
+                  'Altura de queda (cm)',
+                  'Ex.: 40',
+                ),
+              ),
+              Expanded(
+                child: input(
+                  EquipmentField.coneDiameter,
+                  'Diâmetro do cone (mm)',
+                  'Ex.: 12,8',
+                ),
+              ),
+            ],
+          ),
+          _FormulaPreview(spec: specOf(draft)),
+        ],
+      ),
+    );
+    final buttons = Row(
+      spacing: 10,
+      children: [
+        Expanded(
+          child: AppButton(
+            text: 'Cancelar',
+            tone: ButtonTone.outline,
+            onPressed: () => context.go(Routes.equipment),
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: AppButton(text: 'Salvar equipamento', onPressed: _save),
         ),
       ],
+    );
+    return PageFrame(
+      builder: (layout) => switch (layout) {
+        PageLayout.stacked => PageContent(
+          footer: buttons,
+          children: [header, diagram, form],
+        ),
+        PageLayout.columns => PageContent(
+          children: [
+            header,
+            PageColumns(first: const [diagram], second: [form, buttons]),
+          ],
+        ),
+      },
     );
   }
 }

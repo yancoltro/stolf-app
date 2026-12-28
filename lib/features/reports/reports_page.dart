@@ -10,6 +10,7 @@ import '../../design_system/art/icons.dart';
 import '../../design_system/buttons.dart';
 import '../../design_system/info_button.dart';
 import '../../design_system/overlays.dart';
+import '../../design_system/page_layout.dart';
 import '../../design_system/pressable.dart';
 import '../../design_system/surfaces.dart';
 import '../../design_system/tokens.dart';
@@ -31,62 +32,61 @@ final class ReportsPage extends StatelessWidget {
     if (summaries.isEmpty) return const _EmptyReports();
     final pointCount = summaries.fold(0, (sum, item) => sum + item.pointCount);
     return PageFrame(
-      maxWidth: 960,
-      children: [
-        PageHeader(
-          title: 'Relatórios',
-          subtitle:
-              '${counted(summaries.length, 'talhão', 'talhões')} · '
-              '${counted(pointCount, 'ponto', 'pontos')}',
-          info: const InfoButton(
-            label: 'Sobre os talhões',
-            title: 'Talhões',
-            paragraphs: [
-              'Os talhões são criados na tela de coleta.',
-              'Sem nome, o app numera sozinho: Talhão\u00A01, Talhão\u00A02…',
-              fieldSwipeHint,
+      builder: (layout) => PageContent(
+        children: [
+          PageHeader(
+            title: 'Relatórios',
+            subtitle:
+                '${counted(summaries.length, 'talhão', 'talhões')} · '
+                '${counted(pointCount, 'ponto', 'pontos')}',
+            info: const InfoButton(
+              label: 'Sobre os talhões',
+              title: 'Talhões',
+              paragraphs: [
+                'Os talhões são criados na tela de coleta.',
+                'Sem nome, o app numera sozinho: Talhão\u00A01, Talhão\u00A02…',
+                fieldSwipeHint,
+              ],
+            ),
+          ),
+          const SoilClassKey(),
+          CardGrid(
+            layout: layout,
+            children: [
+              for (final summary in summaries)
+                _SwipeableField(summary, key: ValueKey(summary.field.id)),
             ],
           ),
-        ),
-        const SoilClassKey(),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            const gap = 12.0;
-            final columns = constraints.maxWidth >= 680 && !isUpright(context)
-                ? 2
-                : 1;
-            final width =
-                (constraints.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final summary in summaries)
-                  SizedBox(
-                    key: ValueKey(summary.field.id),
-                    width: width,
-                    child: _SwipeableField(summary),
-                  ),
-              ],
-            );
-          },
-        ),
-        if (state.hasExamples)
-          AppButton(
-            text: 'Remover exemplos',
-            tone: ButtonTone.outline,
-            height: 44,
-            fontSize: 13,
-            onPressed: () => context.dispatch(const ExamplesRemoved()),
-          ),
-      ],
+          if (state.hasExamples)
+            switch (layout) {
+              PageLayout.stacked => const _RemoveExamplesButton(),
+              PageLayout.columns => const Center(
+                heightFactor: 1,
+                child: _RemoveExamplesButton(),
+              ),
+            },
+        ],
+      ),
     );
   }
 }
 
+final class _RemoveExamplesButton extends StatelessWidget {
+  const _RemoveExamplesButton();
+
+  @override
+  Widget build(BuildContext context) => AppButton(
+    text: 'Remover exemplos',
+    tone: ButtonTone.outline,
+    height: 44,
+    fontSize: 13,
+    onPressed: () => context.dispatch(const ExamplesRemoved()),
+  );
+}
+
 /// O arraste que começa aqui é do talhão, e não da troca de abas.
 final class _SwipeableField extends StatelessWidget {
-  const _SwipeableField(this.summary);
+  const _SwipeableField(this.summary, {super.key});
 
   final FieldSummary summary;
 
@@ -219,25 +219,18 @@ final class _EmptyReports extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-    children: [
-      const PageHeader(title: 'Relatórios', subtitle: 'Nenhum ponto coletado'),
-      AppCard(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            Text(
-              'Os relatórios aparecem aqui',
-              textAlign: TextAlign.center,
-              style: appText(18, weight: FontWeight.w800),
-            ),
-            Text(
+    builder: (_) => PageContent(
+      children: [
+        const PageHeader(
+          title: 'Relatórios',
+          subtitle: 'Nenhum ponto coletado',
+        ),
+        EmptyCard(
+          title: 'Os relatórios aparecem aqui',
+          message:
               'Conclua um ponto na tela de coleta para ver o mapa e o gráfico '
               'de resistência do talhão.',
-              textAlign: TextAlign.center,
-              style: appText(14, color: AppColors.textMuted, height: 1.4),
-            ),
+          actions: [
             AppButton(
               text: 'Coletar primeiro ponto',
               onPressed: () => context.go(Routes.collect),
@@ -257,7 +250,7 @@ final class _EmptyReports extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
